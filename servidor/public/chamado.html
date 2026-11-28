@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>LS Fire · Abrir chamado</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap">
+<style>
+  /* mesmo design do LS Pricer e da tela de entrada */
+  :root { --or:#E8570A; --or-fill:#C94A06; --or-ink:#B8440A; --or-soft:#FFF1E8; --ink:#1B1C1E; --ink2:#4E5157; --ink3:#6B6E74; --line:#E4E2DE; --line2:#D2CFC9; --bg:#F4F3F0; --card:#FFFFFF; --bar:#1E1F21; --bad:#B42F22; --bad-bg:#FCEBE8; --ok:#1E7B45; --ok-bg:#E6F4EC;
+    --shadow:0 1px 2px rgba(30,20,10,.06),0 2px 8px rgba(30,20,10,.05); --f-body:"Barlow",Arial,Helvetica,sans-serif; --f-cond:"Barlow Condensed","Arial Narrow",Arial,sans-serif; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme:dark; --or:#FF7A33; --or-fill:#C94A06; --or-ink:#FF9A62; --or-soft:#3A2418; --ink:#ECEAE6; --ink2:#B9B6B0; --ink3:#9A978F; --line:#34332F; --line2:#46443F; --bg:#161615; --card:#1F1F1D; --bar:#0E0E0D; --bad:#FF8A7A; --bad-bg:#3A1B17; --ok:#6FD39A; --ok-bg:#16301F; --shadow:0 1px 2px rgba(0,0,0,.4); } }
+  :root[data-theme="dark"] { color-scheme:dark; --or:#FF7A33; --or-fill:#C94A06; --or-ink:#FF9A62; --or-soft:#3A2418; --ink:#ECEAE6; --ink2:#B9B6B0; --ink3:#9A978F; --line:#34332F; --line2:#46443F; --bg:#161615; --card:#1F1F1D; --bar:#0E0E0D; --bad:#FF8A7A; --bad-bg:#3A1B17; --ok:#6FD39A; --ok-bg:#16301F; --shadow:0 1px 2px rgba(0,0,0,.4); }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink); font: 16px/1.45 var(--f-body); }
+  .topo { background: var(--bar); padding: 14px 16px; }
+  .topo .in { max-width: 760px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .topo img { height: 32px; width: auto; display: block; }
+  .topo span { font-family: var(--f-cond); font-weight: 700; font-size: 19px; color: var(--or); }
+  main { max-width: 760px; margin: 0 auto; padding: 18px 16px 40px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 20px; margin-bottom: 14px; }
+  h1 { font-family: var(--f-cond); font-weight: 700; font-size: 28px; line-height: 1.1; margin: 0 0 4px; }
+  h2 { font-family: var(--f-cond); font-weight: 700; font-size: 19px; margin: 0 0 10px; }
+  p.sub { margin: 0 0 14px; color: var(--ink3); }
+  label { display: block; font-weight: 600; font-size: 14px; margin: 14px 0 5px; color: var(--ink2); }
+  label .op { font-weight: 400; color: var(--ink3); }
+  input[type=text], input[type=email], input[type=tel], textarea { width: 100%; font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line2); border-radius: 8px; padding: 11px 12px; min-height: 46px; }
+  textarea { min-height: 120px; resize: vertical; }
+  input:focus-visible, textarea:focus-visible, button:focus-visible, .chip:focus-within { outline: 3px solid var(--or); outline-offset: 2px; }
+  .grade { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+  @media (max-width: 560px) { .grade { grid-template-columns: 1fr; } h1 { font-size: 25px; } }
+  fieldset { border: 0; padding: 0; margin: 14px 0 0; }
+  legend { font-weight: 600; font-size: 14px; color: var(--ink2); padding: 0; margin-bottom: 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { position: relative; }
+  .chip input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .chip span { display: inline-block; padding: 9px 13px; border: 1px solid var(--line2); border-radius: 999px; font-weight: 600; font-size: 14px; background: var(--card); min-height: 40px; }
+  .chip input:checked + span { background: var(--or-soft); border-color: var(--or); color: var(--or-ink); }
+  .critico { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; padding: 12px; border: 1px solid var(--line2); border-radius: 10px; cursor: pointer; }
+  .critico input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--bad); flex: none; }
+  .critico b { color: var(--bad); }
+  .critico small { display: block; color: var(--ink3); font-size: 13px; }
+  .rot { font-weight: 600; font-size: 14px; margin: 14px 0 5px; color: var(--ink2); }
+  .rot .op { font-weight: 400; color: var(--ink3); }
+  .arqbt { margin: 0; cursor: pointer; }
+  .arqbt:focus-within { outline: 3px solid var(--or); outline-offset: 2px; }
+  .fotos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .fotos figure { margin: 0; position: relative; width: 88px; height: 88px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); }
+  .fotos img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .fotos button { position: absolute; top: 3px; right: 3px; width: 28px; height: 28px; border-radius: 50%; border: 0; background: rgba(0,0,0,.65); color: #fff; font-size: 16px; cursor: pointer; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 8px; padding: 12px 18px; min-height: 46px; font: 600 16px var(--f-body); background: var(--or-fill); color: #fff; cursor: pointer; text-decoration: none; }
+  .btn:disabled { opacity: .6; cursor: wait; }
+  .btn.sec { background: transparent; color: var(--or-ink); border: 1px solid var(--line2); }
+  .acoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .erro { background: var(--bad-bg); color: var(--bad); border-radius: 8px; padding: 10px 12px; margin-top: 14px; font-weight: 600; }
+  .ok { background: var(--ok-bg); color: var(--ok); border-radius: 8px; padding: 10px 12px; font-weight: 600; }
+  .contrato { background: var(--or-soft); border-radius: 8px; padding: 10px 12px; margin-bottom: 4px; }
+  .contrato b { display: block; }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .pote { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .link { word-break: break-all; background: var(--bg); border: 1px dashed var(--line2); border-radius: 8px; padding: 10px; font-size: 14px; margin-top: 8px; }
+  .status { display: inline-block; padding: 5px 12px; border-radius: 999px; font-weight: 700; background: var(--or-soft); color: var(--or-ink); }
+  .linha { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--ink2); font-size: 14px; margin-top: 10px; }
+  ol.hist { list-style: none; margin: 0; padding: 0; }
+  ol.hist li { border-left: 3px solid var(--line2); padding: 4px 0 12px 12px; }
+  ol.hist li.lsf { border-color: var(--or); }
+  ol.hist .q { font-size: 13px; color: var(--ink3); }
+  .rod { text-align: center; color: var(--ink3); font-size: 13px; margin-top: 18px; }
+  .rod b { font-family: var(--f-cond); letter-spacing: .04em; color: var(--or-ink); }
+</style>
+</head>
+<body>
+<header class="topo"><div class="in"><img src="/logo-lsfire-escuro.png" alt="LS Fire" width="87" height="32"><span>Chamados</span></div></header>
+<main id="app" aria-live="polite">
+  <div class="card"><p>Carregando…</p></div>
+</main>
+<script>
+(function () {
+  "use strict";
+  var app = document.getElementById("app");
+  var q = new URLSearchParams(location.search);
+  var H = { "Content-Type": "application/json", "X-LSF": "1" };
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var quando = function (iso) { try { return new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }); } catch (e) { return iso || ""; } };
+  var dia = function (d) { var p = String(d || "").split("-"); return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : d; };
+  var rodape = '<p class="rod"><b>A FORÇA DA ÁGUA É A NOSSA FORÇA</b><br>LS Fire · lsfire.com.br</p>';
+  function api(m, u, corpo) {
+    return fetch(u, { method: m, headers: H, credentials: "omit", body: corpo ? JSON.stringify(corpo) : undefined }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || "Não foi possível falar com o servidor (" + r.status + ")."); return j; });
+    });
+  }
+
+  if (/\/acompanhar$/.test(location.pathname)) return acompanhar();
+  formulario();
+
+  // ---------------- abrir chamado ----------------
+  function formulario() {
+    var c = q.get("c"); var fotos = [];
+    var tipos = [["emergencia", "Emergência"], ["corretiva", "Manutenção corretiva"], ["garantia", "Garantia"], ["orcamento", "Pedido de orçamento"], ["duvida", "Dúvida técnica"]];
+    function desenha(ct) {
+      document.title = "LS Fire · Abrir chamado";
+      app.innerHTML = '<form class="card" id="f" novalidate>' +
+        '<h1>Abrir chamado</h1><p class="sub">Conte o que está acontecendo. A LS Fire responde em até 24 horas. Você recebe o número do chamado e um link para acompanhar.</p>' +
+        (ct ? '<div class="contrato"><b>' + esc(ct.cliente) + '</b>' + esc(ct.endereco || "") + (ct.codigo ? ' · contrato ' + esc(ct.codigo) : '') + '</div>' : '') +
+        '<div class="grade">' +
+          '<div><label for="nome">Seu nome</label><input type="text" id="nome" autocomplete="name" required maxlength="120"></div>' +
+          '<div><label for="telefone">Telefone ou WhatsApp</label><input type="tel" id="telefone" autocomplete="tel" maxlength="40" inputmode="tel"></div>' +
+          '<div><label for="email">E-mail <span class="op">(para receber o link e as respostas)</span></label><input type="email" id="email" autocomplete="email" maxlength="120"></div>' +
+          (ct ? '' : '<div><label for="empresa">Empresa ou local</label><input type="text" id="empresa" autocomplete="organization" maxlength="160" required></div>') +
+        '</div>' +
+        (ct ? '' : '<label for="endereco">Endereço <span class="op">(opcional)</span></label><input type="text" id="endereco" autocomplete="street-address" maxlength="300">') +
+        '<label for="equipamento">Equipamento <span class="op">(opcional: bomba principal, jockey, painel, sprinkler…)</span></label><input type="text" id="equipamento" maxlength="300">' +
+        '<fieldset><legend>Tipo de chamado</legend><div class="chips">' + tipos.map(function (t, i) { return '<label class="chip"><input type="radio" name="tipo" value="' + t[0] + '"' + (i === 1 ? ' checked' : '') + '><span>' + t[1] + '</span></label>'; }).join("") + '</div></fieldset>' +
+        '<label class="critico"><input type="checkbox" id="critico"><span><b>O sistema de combate a incêndio está fora de operação</b><small>Marque se a bomba não parte, o sistema está desligado ou sem água. O chamado entra como crítico.</small></span></label>' +
+        '<label for="descricao">O que está acontecendo?</label><textarea id="descricao" required maxlength="4000" placeholder="Ex.: a bomba diesel não parte no teste semanal; alarme de pressão baixa no painel…"></textarea>' +
+        '<div class="rot">Fotos <span class="op">(opcional, até 4)</span></div><label class="btn sec arqbt">Adicionar fotos<input type="file" id="arq" class="vh" accept="image/*" multiple></label>' +
+        '<div class="fotos" id="fotos"></div>' +
+        '<div class="pote" aria-hidden="true"><label for="site">Não preencha</label><input type="text" id="site" tabindex="-1" autocomplete="off"></div>' +
+        '<div id="msg" role="alert"></div>' +
+        '<div class="acoes"><button class="btn" id="enviar" type="submit">Enviar chamado</button></div>' +
+        '</form>' + rodape;
+      var f = document.getElementById("f");
+      f.addEventListener("input", function () { var m = document.getElementById("msg"); if (m && m.textContent) m.innerHTML = ""; });
+      document.getElementById("arq").addEventListener("change", function (e) {
+        var arqs = [].slice.call(e.target.files || []); e.target.value = "";
+        arqs.slice(0, Math.max(0, 4 - fotos.length)).forEach(function (a) { reduz(a).then(function (x) { fotos.push(x); mostraFotos(); }).catch(function () { erro("Não consegui ler a foto " + a.name + "."); }); });
+        if (fotos.length + arqs.length > 4) erro("No máximo 4 fotos.");
+      });
+      f.addEventListener("submit", function (e) {
+        e.preventDefault(); erro("");
+        var v = function (id) { var el = document.getElementById(id); return el ? el.value.trim() : ""; };
+        var tipo = (f.querySelector('input[name=tipo]:checked') || {}).value || "corretiva";
+        if (v("nome").length < 2) return erro("Informe seu nome.", "nome");
+        if (!v("email") && v("telefone").replace(/\D/g, "").length < 8) return erro("Informe um e-mail ou telefone para retorno.", "telefone");
+        if (v("email") && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v("email"))) return erro("E-mail inválido.", "email");
+        if (!ct && v("empresa").length < 2) return erro("Informe a empresa ou o local.", "empresa");
+        if (v("descricao").length < 10) return erro("Descreva o problema (pelo menos 10 letras).", "descricao");
+        var b = document.getElementById("enviar"); b.disabled = true; b.textContent = "Enviando…";
+        api("POST", "/api/publico/chamados", { c: c || undefined, nome: v("nome"), telefone: v("telefone"), email: v("email"), empresa: v("empresa"), endereco: v("endereco"), equipamento: v("equipamento"),
+          tipo: tipo, critico: document.getElementById("critico").checked, descricao: v("descricao"), site: v("site"),
+          fotos: fotos.map(function (x) { return { nome: x.nome, tipo: x.tipo, dados: x.dados }; }) })
+          .then(function (r) { aberto(r, v("email")); })
+          .catch(function (er) { erro(er.message); b.disabled = false; b.textContent = "Enviar chamado"; });
+      });
+      function mostraFotos() {
+        var el = document.getElementById("fotos");
+        el.innerHTML = fotos.map(function (x, i) { return '<figure><img src="data:' + x.tipo + ';base64,' + x.dados + '" alt="Foto ' + (i + 1) + '"><button type="button" data-tira="' + i + '" aria-label="Tirar a foto ' + (i + 1) + '">×</button></figure>'; }).join("");
+        [].forEach.call(el.querySelectorAll("[data-tira]"), function (bt) { bt.addEventListener("click", function () { fotos.splice(+bt.dataset.tira, 1); mostraFotos(); }); });
+      }
+    }
+    function erro(m, campo) { var el = document.getElementById("msg"); if (el) el.innerHTML = m ? '<div class="erro">' + esc(m) + '</div>' : ""; if (campo) { var c2 = document.getElementById(campo); if (c2) c2.focus(); } return false; }
+    if (c) api("GET", "/api/publico/chamados/contrato?c=" + encodeURIComponent(c)).then(desenha).catch(function (er) {
+      app.innerHTML = '<div class="card"><h1>Link inválido</h1><p class="sub">' + esc(er.message) + '</p><a class="btn" href="/chamado">Abrir chamado pelo link geral</a></div>' + rodape;
+    });
+    else desenha(null);
+  }
+  // foto do celular: reduz para no máximo 1600 px em JPEG (fica leve para enviar pelo 4G)
+  function reduz(arq) {
+    return new Promise(function (ok, falha) {
+      var url = URL.createObjectURL(arq); var im = new Image();
+      im.onload = function () {
+        var k = Math.min(1, 1600 / Math.max(im.width, im.height)); var cv = document.createElement("canvas");
+        cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height);
+        URL.revokeObjectURL(url); var d = cv.toDataURL("image/jpeg", 0.82);
+        ok({ nome: (arq.name || "foto").replace(/\.[^.]+$/, "") + ".jpg", tipo: "image/jpeg", dados: d.split(",")[1] });
+      };
+      im.onerror = function () { URL.revokeObjectURL(url); falha(); };
+      im.src = url;
+    });
+  }
+  function aberto(r, email) {
+    document.title = "LS Fire · Chamado " + r.numero;
+    app.innerHTML = '<div class="card"><p class="ok">Chamado aberto</p><h1>Chamado ' + esc(r.numero) + '</h1>' +
+      '<p class="sub">A LS Fire responde até ' + esc(quando(r.prazoResposta)) + ' (24 horas).</p>' +
+      (r.emailEnviado ? '<p>Enviamos o link de acompanhamento para <b>' + esc(email) + '</b>.</p>' : '<p><b>Guarde este link</b> para acompanhar o chamado' + (email ? ' (o e-mail não pôde ser enviado agora)' : '') + ':</p>') +
+      '<div class="link" id="lk">' + esc(r.link) + '</div>' +
+      '<div class="acoes"><a class="btn" href="' + esc(r.link) + '">Acompanhar o chamado</a><button class="btn sec" type="button" id="copia">Copiar o link</button><a class="btn sec" href="' + esc(location.pathname + location.search) + '">Abrir outro chamado</a></div></div>' + rodape;
+    document.getElementById("copia").addEventListener("click", function () { var b = this; try { navigator.clipboard.writeText(r.link).then(function () { b.textContent = "Link copiado"; }); } catch (e) { b.textContent = "Copie o link acima"; } });
+    app.querySelector("h1").setAttribute("tabindex", "-1"); app.querySelector("h1").focus();
+  }
+
+  // ---------------- acompanhar ----------------
+  function acompanhar() {
+    var n = q.get("n"), t = q.get("t");
+    var carrega = function () { return api("GET", "/api/publico/chamados/" + encodeURIComponent(n || "") + "?t=" + encodeURIComponent(t || "")).then(function (j) { mostra(j.chamado); }); };
+    carrega().catch(function (er) { app.innerHTML = '<div class="card"><h1>Chamado não encontrado</h1><p class="sub">' + esc(er.message) + '</p><a class="btn" href="/chamado">Abrir um chamado</a></div>' + rodape; });
+    function mostra(c) {
+      document.title = "LS Fire · Chamado " + c.numero;
+      var encerrado = c.status === "fechado" || c.status === "cancelado";
+      var resp = c.respondidoEm ? "Respondido em " + quando(c.respondidoEm) : (Date.parse(c.prazoResposta) > Date.now() ? "Resposta até " + quando(c.prazoResposta) : "Resposta prevista para " + quando(c.prazoResposta) + " (a equipe foi avisada)");
+      app.innerHTML = '<div class="card"><h1>Chamado ' + esc(c.numero) + '</h1><p class="sub">' + esc(c.cliente || "") + '</p>' +
+        '<span class="status">' + esc(c.statusNome) + '</span>' +
+        '<div class="linha"><span>' + esc(c.tipoNome) + (c.critico ? ' · <b style="color:var(--bad)">sistema fora de operação</b>' : '') + '</span><span>Aberto em ' + esc(quando(c.criadoEm)) + '</span><span>' + esc(resp) + '</span>' + (c.visitaData ? '<span>Visita: ' + esc(dia(c.visitaData)) + '</span>' : '') + '</div>' +
+        (c.equipamento ? '<p><b>Equipamento:</b> ' + esc(c.equipamento) + '</p>' : '') + '<p style="white-space:pre-wrap">' + esc(c.descricao) + '</p>' + (c.fotos ? '<p class="sub">' + c.fotos + ' foto(s) enviada(s).</p>' : '') + '</div>' +
+        '<div class="card"><h2>Andamento</h2><ol class="hist">' + c.historico.slice().reverse().map(function (h) {
+          return '<li class="' + (h.autor === "LS Fire" ? "lsf" : "") + '"><div class="q">' + esc(quando(h.em)) + ' · ' + esc(h.autor) + '</div>' + (h.status ? '<b>' + esc(h.status) + '</b>' + (h.texto ? ': ' : '') : '') + esc(h.texto) + '</li>';
+        }).join("") + '</ol></div>' +
+        (encerrado ? '<div class="card"><p>Este chamado foi encerrado. Se precisar, <a href="/chamado">abra um novo</a>.</p></div>' :
+        '<form class="card" id="fm"><h2>Mandar mensagem para a LS Fire</h2><label for="texto" class="vh">Mensagem</label><textarea id="texto" maxlength="2000" required placeholder="Informação nova, horário para a visita, dúvida…"></textarea><div id="msg" role="alert"></div><div class="acoes"><button class="btn" type="submit" id="bm">Enviar mensagem</button><button class="btn sec" type="button" id="atual">Atualizar</button></div></form>') + rodape;
+      var fm = document.getElementById("fm"); if (!fm) return;
+      document.getElementById("atual").addEventListener("click", function () { carrega().catch(function () {}); });
+      fm.addEventListener("submit", function (e) {
+        e.preventDefault(); var tx = document.getElementById("texto").value.trim(); var m = document.getElementById("msg");
+        if (tx.length < 2) { m.innerHTML = '<div class="erro">Escreva a mensagem.</div>'; return; }
+        var b = document.getElementById("bm"); b.disabled = true;
+        api("POST", "/api/publico/chamados/" + encodeURIComponent(n) + "/mensagem", { t: t, texto: tx }).then(function (j) { mostra(j.chamado); var o = document.getElementById("msg"); if (o) o.innerHTML = '<div class="ok">Mensagem enviada.</div>'; })
+          .catch(function (er) { m.innerHTML = '<div class="erro">' + esc(er.message) + '</div>'; b.disabled = false; });
+      });
+    }
+  }
+})();
+</script>
+</body>
+</html>

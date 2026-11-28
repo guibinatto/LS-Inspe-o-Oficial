@@ -44,7 +44,7 @@ export function podeGravarPricer(u, p) {
 }
 
 // ---------------- dados do módulo de serviço ----------------
-export const CHAVES_SERVICO = ["contratos", "tecnicos", "visitas", "relatorios", "auditoria", "notificacoes"];
+export const CHAVES_SERVICO = ["contratos", "tecnicos", "visitas", "relatorios", "auditoria", "notificacoes", "chamados"];
 // campos de valor: técnico e cliente não recebem; ao gravar, o servidor devolve o que estava guardado.
 // Além do prefixo, pega nomes de dinheiro em qualquer posição (mensalidade, totalContrato, honorarioAnual, bdi...).
 // "total" e "taxa" ficam de fora de propósito: o relatório do técnico grava contagens como stats.total, que não são dinheiro
@@ -86,12 +86,14 @@ export function visivel(chave, rec, u) {
     // o cliente só vê relatório aprovado (pendente ou devolvido ainda pode mudar)
     if (chave === "relatorios") return rec.contratoId === cid && stAprov(rec.aprovacao) === "aprovado";
     if (chave === "visitas") return rec.contratoId === cid;
+    if (chave === "chamados") return cid != null && rec.contratoId === cid;
     return false;
   }
   if (chave === "auditoria") return PERFIS_SERVICO[p].verAuditoria;
   return true;
 }
 export function paraEnvio(chave, rec, u) {
+  if (chave === "chamados") return chamadoParaEnvio(rec, u);
   if (podeServico(u, "verValores")) return rec;
   if (chave === "contratos") return contratoSemValores(rec);
   // cópia do relatório dentro da visita: para o cliente, só depois de aprovada
@@ -110,11 +112,80 @@ export function regraGravacao(chave, u) {
     case "relatorios": return { criar: P.inspecionar, alterar: P.inspecionar, excluir: P.excluirRegistros };
     case "auditoria": return { criar: true, alterar: false, excluir: false }; // o autor é carimbado pelo servidor (juntar)
     case "notificacoes": return { criar: true, alterar: true, excluir: P.excluirRegistros }; // quem não exclui só marca como lida (juntar)
+    case "chamados": return { criar: P.agendar || P.inspecionar, alterar: P.agendar || P.inspecionar, excluir: P.excluirRegistros };
     default: return { criar: false, alterar: false, excluir: false };
   }
 }
 
 const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+// ---------------- chamados ----------------
+// Abertos pelo link público (cliente ou LS Fire, sem login) ou pela equipe dentro do app. O que o servidor decide não vem
+// do aparelho: número, origem, quando foi aberto, prazo de resposta (24 h), quando foi respondido, o texto e as fotos da
+// abertura e o histórico (só recebe registros novos, assinados por quem está logado). Campos com "_" no começo (código
+// de acompanhamento e afins) nunca saem do servidor.
+export const STATUS_CHAMADO = ["aberto", "triagem", "agendado", "em_atendimento", "resolvido", "fechado", "cancelado"];
+export const TIPOS_CHAMADO = ["emergencia", "corretiva", "garantia", "orcamento", "duvida"];
+export const PRAZO_RESPOSTA_H = 24;
+const PROTEGIDOS_CHAMADO = ["numero", "origem", "criadoEm", "criadoPor", "prazoResposta", "respondidoEm", "alertaPrazoEm", "descricao", "fotos"];
+const txt = (v, n) => String(v == null ? "" : v).slice(0, n);
+// comparação que não depende da ordem dos campos
+const estavel = (x) => JSON.stringify(x, (_k, v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]])) : v));
+const soPublico = (c) => Object.fromEntries(Object.entries(c || {}).filter(([k]) => !k.startsWith("_")));
+export function chamadoParaEnvio(rec, u) {
+  const o = soPublico(rec);
+  // o cliente logado vê só o que é público (as anotações internas da equipe ficam de fora)
+  if (perfilServico(u) === "cliente") o.historico = (Array.isArray(o.historico) ? o.historico : []).filter((h) => h && h.publico);
+  return o;
+}
+const dataOk = (s, agora) => { const t = Date.parse(s); const a = Date.parse(agora); return Number.isFinite(t) && t <= a + 5 * 60000 && t >= a - 7 * 86400000; };
+const somaHoras = (iso, h) => new Date(Date.parse(iso) + h * 3600000).toISOString();
+function entradaHistorico(h, u, agora) {
+  return { id: txt(h.id || (Date.parse(agora) + "-" + Math.random().toString(36).slice(2, 7)), 60), em: agora, tipo: h.tipo === "status" ? "status" : "mensagem",
+    status: STATUS_CHAMADO.includes(h.status) ? h.status : undefined, texto: txt(h.texto, 4000), publico: !!h.publico, autor: "lsf", por: u ? (u.nome || u.login) : "LS Fire" };
+}
+function limpaChamado(rec) {
+  const o = soPublico(rec);
+  o.status = STATUS_CHAMADO.includes(o.status) ? o.status : "aberto";
+  o.tipo = TIPOS_CHAMADO.includes(o.tipo) ? o.tipo : "corretiva";
+  o.critico = !!o.critico;
+  for (const [k, n] of [["cliente", 160], ["endereco", 300], ["equipamento", 300]]) o[k] = txt(o[k], n);
+  const s = o.solicitante && typeof o.solicitante === "object" ? o.solicitante : {};
+  o.solicitante = { nome: txt(s.nome, 120), email: txt(s.email, 120), telefone: txt(s.telefone, 40) };
+  return o;
+}
+// novo pela sincronização (equipe): o servidor numera, carimba e calcula o prazo
+function chamadoNovoInterno(rec, u, agora, numerar) {
+  const o = limpaChamado(rec);
+  o.origem = "interno"; o.numero = numerar ? numerar() : null;
+  o.criadoEm = dataOk(rec.criadoEm, agora) ? new Date(rec.criadoEm).toISOString() : agora;
+  o.criadoPor = u ? (u.nome || u.login) : "";
+  o.prazoResposta = somaHoras(o.criadoEm, PRAZO_RESPOSTA_H);
+  o.descricao = txt(rec.descricao, 4000); o.fotos = [];
+  o.historico = [{ id: "abertura", em: o.criadoEm, tipo: "abertura", texto: "Chamado aberto pela equipe" + (o.criadoPor ? " (" + o.criadoPor + ")" : ""), publico: true, autor: "lsf", por: o.criadoPor }];
+  // aberto já fora de "aberto" (ex.: a equipe já agendou): conta como respondido agora
+  o.respondidoEm = o.status !== "aberto" ? agora : null; o.alertaPrazoEm = null;
+  o.atualizadoEm = agora;
+  return o;
+}
+// alteração pela sincronização: os campos que o servidor decide voltam ao guardado; o histórico só cresce
+function chamadoAlterado(rec, atual, u, agora) {
+  const o = limpaChamado(rec);
+  for (const k of PROTEGIDOS_CHAMADO) { if (k in atual) o[k] = atual[k]; else delete o[k]; }
+  for (const [k, v] of Object.entries(atual)) if (k.startsWith("_")) o[k] = v;
+  const antes = Array.isArray(atual.historico) ? atual.historico : [];
+  const ja = new Set(antes.map((h) => String(h && h.id)));
+  const novos = (Array.isArray(rec.historico) ? rec.historico : []).filter((h) => h && typeof h === "object" && !ja.has(String(h.id))).slice(0, 20).map((h) => entradaHistorico(h, u, agora));
+  o.historico = antes.concat(novos);
+  const mudouStatus = o.status !== atual.status;
+  if (mudouStatus && !novos.some((h) => h.tipo === "status" && h.status === o.status)) o.historico.push(entradaHistorico({ tipo: "status", status: o.status, texto: "", publico: true }, u, agora));
+  if (!atual.respondidoEm && (o.status !== "aberto" || novos.some((h) => h.publico))) o.respondidoEm = agora;
+  // nada mudou de fato (o aparelho só reenviou a lista): devolve o guardado, sem carimbar alteração
+  const semCarimbo = Object.assign({}, o); delete semCarimbo.atualizadoEm; const atualSem = Object.assign({}, atual); delete atualSem.atualizadoEm;
+  if (estavel(semCarimbo) === estavel(atualSem)) return atual;
+  o.atualizadoEm = agora;
+  return o;
+}
 // registros novos de auditoria e avisos que um aparelho pode criar por sincronização (quem não administra): impede que
 // um aparelho empurre milhares de registros falsos para tirar os verdadeiros da lista
 export const MAX_NOVOS_POR_SINC = { auditoria: 300, notificacoes: 100 };
@@ -149,7 +220,7 @@ function carimbaAutor(rec, u) {
   return Object.assign({}, rec, { usuario: u.nome || u.login, login: u.login, perfil: perfilServico(u), userId: u.id });
 }
 
-export function juntar(chave, guardados, recebidos, u, meta, { ultimaSinc, agora }) {
+export function juntar(chave, guardados, recebidos, u, meta, { ultimaSinc, agora, numerar }) {
   if (!Array.isArray(recebidos)) return { lista: guardados, mudou: false, ignorados: 0 };
   const regra = regraGravacao(chave, u); const aprova = podeServico(u, "aprovarRelatorios"); const verVal = podeServico(u, "verValores");
   const porId = new Map(guardados.filter((r) => r && r.id != null).map((r) => [String(r.id), r]));
@@ -169,10 +240,11 @@ export function juntar(chave, guardados, recebidos, u, meta, { ultimaSinc, agora
       if (chave === "relatorios" && !aprova) rec = Object.assign({}, rec, { aprovacao: aprovacaoPendente(agora) });
       if (chave === "visitas" && !aprova) rec = visitaSemAprovacao(rec, null, agora);
       if (chave === "auditoria") rec = carimbaAutor(rec, u);
+      if (chave === "chamados") rec = chamadoNovoInterno(rec, u, agora, numerar);
       saida.push(rec); idx.set(id, saida.length - 1); meta[id] = { cri: agora, upd: agora }; mudou = true; continue;
     }
     if (!visivel(chave, atual, u)) { ignorados++; continue; }
-    let novo = verVal ? rec : repoeValores(atual, rec);
+    let novo = chave === "chamados" ? chamadoAlterado(rec, atual, u, agora) : verVal ? rec : repoeValores(atual, rec);
     if (igual(novo, atual)) continue;
     if (!regra.alterar) { ignorados++; continue; }
     // cópia velha: alguém alterou este registro depois da última sincronização deste aparelho. Aceitar a cópia dele

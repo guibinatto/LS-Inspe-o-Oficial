@@ -7,9 +7,10 @@ Um servidor Node.js serve, no mesmo endereço:
 | `/login` | tela de entrada | todos |
 | `/` | LS Pricer (arquivo único, `app/pricer.html`) | só quem tem nível no Pricer. O servidor não entrega o arquivo a quem não tem |
 | `/servico/` | Serviço de campo (PWA: instala no celular, funciona offline) | quem tem perfil de serviço. A "casca" do app abre sem login, e os dados exigem login |
+| `/chamado` | abrir chamado de serviço (cliente ou LS Fire) e acompanhar pelo link do e-mail | qualquer pessoa com o link, **sem login** (com limite de envios por IP) |
 | `/api/...` | banco do Pricer, sincronização do serviço, usuários, backup | conforme o perfil (`SEGURANCA.md`) |
 
-O banco fica em arquivos JSON na pasta `data/`, sem banco de dados externo e sem módulos nativos. A única dependência é o `express`.
+O banco fica em arquivos JSON na pasta `data/`, sem banco de dados externo e sem módulos nativos. As dependências são o `express` e o `nodemailer` (e-mail dos chamados).
 
 ## 1. Conteúdo
 
@@ -29,7 +30,7 @@ servidor/
 
 ## 2. Pré-requisitos
 
-- **Node.js 18+**, de preferência 20 ou 22: confira com `node -v`.
+- **Node.js 20+** (de preferência 22): confira com `node -v`. A biblioteca de e-mail dos chamados não roda no 18.
 - **Python 3**, só para montar o pacote a partir do repositório (gera o Pricer).
 - Um **subdomínio público**, ex.: `app.lsfire.com.br`. Os celulares dos técnicos acessam pela rede móvel.
 - **HTTPS obrigatório:** o app só instala no celular e funciona offline em HTTPS, e o cookie de login só vai por HTTPS.
@@ -87,6 +88,12 @@ O Pricer (~9 MB) vai comprimido (~2,5 MB) e o navegador guarda a cópia: nas vis
 | `COOKIE_SECURE` | segue o protocolo | `1` = cookie só por HTTPS (produção) |
 | `TRUST_PROXY` | só o proxy desta máquina | de quem aceitar o `X-Forwarded-For`. Com o Caddy na mesma máquina, deixe vazio. Proxy em outra máquina: o IP dele. `0` = não aceitar de ninguém |
 | `DATA_DIR` | `./data` | onde ficam os dados |
+| `URL_PUBLICA` | o endereço do pedido | endereço público do sistema (ex.: `https://app.lsfire.com.br`). Vai nos links dos e-mails dos chamados. Defina sempre em produção |
+| `SMTP_HOST` | vazio (e-mail desligado) | servidor de envio de e-mail dos chamados. Sem ele, os avisos ficam só dentro do app e o cliente vê o link de acompanhamento na tela |
+| `SMTP_PORT` / `SMTP_SECURE` | 587 / automático | porta do SMTP. `SMTP_SECURE=1` para SSL direto (porta 465); na 587 o envio usa STARTTLS |
+| `SMTP_USER` / `SMTP_PASS` | vazio | conta que envia. A senha fica só no `.env` (permissão 600), nunca no código |
+| `SMTP_FROM` | o `SMTP_USER` | remetente, ex.: `LS Fire Chamados <chamados@lsfire.com.br>` |
+| `CHAMADOS_EMAIL` | gestores e coordenadores com e-mail | quem recebe os avisos de chamado novo, mensagem do cliente e prazo vencido (lista separada por vírgula). Sem ela, vão para os usuários ativos com perfil Gestor ou Coordenador no serviço (e administradores) que têm e-mail no cadastro |
 
 ## 7. Primeiros passos no sistema (administrador)
 
@@ -107,6 +114,7 @@ O Pricer (~9 MB) vai comprimido (~2,5 MB) e o navegador guarda a cópia: nas vis
 - **Exportação:** `GET /api/export`, um JSON com o serviço, o Pricer e os usuários. Os usuários vão sem as senhas.
 - **Importante:** o backup fica na mesma máquina. Copie a pasta `data/` (ou `data/backups/`) para fora dela, num NAS ou na nuvem, todos os dias.
 - **Os anexos do Pricer** ficam em `data/assets/` e entram no backup automático e na cópia da pasta `data/`.
+- **Chamados:** as fotos enviadas pelo link ficam em `data/chamados-fotos/`, os links dos contratos em `data/chamados-links.json` e o registro de cada e-mail (enviado ou não) em `data/emails.jsonl`. Todos entram no backup automático.
 - **Arquivo de dados corrompido:** se um JSON de `data/` estiver cortado (ex.: queda de energia), o servidor não sobe e diz qual arquivo é, em vez de começar vazio e gravar por cima. Restaure aquele arquivo do backup mais recente e inicie de novo.
 
 **Para restaurar:** pare o serviço, copie os arquivos de um `backup-<data>/` para `data/` e inicie de novo.
@@ -123,9 +131,19 @@ Os celulares pegam a versão nova do Serviço de campo sozinhos, na próxima abe
 
 ```bash
 cd servidor
-npm test                      # 70 + 35 verificações: login, permissões, sincronização e os ataques da auditoria (sobe servidores temporários)
+npm test                      # 70 + 50 + 67 verificações: login, permissões, sincronização, os ataques da auditoria e os chamados (sobe servidores temporários)
 node test/seguranca_test.mjs  # 50 verificações: os ataques da auditoria de nov/2026 (anexo com script, token de exemplo, aprovação forjada, histórico apagado, arquivo corrompido…)
+node test/chamados_test.mjs   # 67 verificações: chamado pelo link sem login, link do contrato, acompanhamento, regras da equipe, prazo de 24 h e e-mails (com um servidor de e-mail falso)
+node test/chamados_e2e_test.mjs # navegador: cliente abre pelo celular, gestora responde e agenda a visita, cliente acompanha (precisa do Playwright)
 node test/trava_test.mjs      # navegador: duas pessoas salvando a mesma proposta ao mesmo tempo (precisa do Playwright)
 node test/e2e_test.mjs        # navegador: Pricer + Serviço de campo, gestor e técnico (precisa do Playwright)
 node test/migracao_test.mjs   # navegador: backup do Pricer → servidor, mesmo total no exemplo Cocamar
 ```
+
+## 11. Chamados (link sem login e e-mail)
+
+- **Link geral:** `https://<endereço>/chamado`. Pode ir no site, na assinatura de e-mail, no adesivo da casa de bombas. Qualquer pessoa abre um chamado.
+- **Link do contrato:** no Serviço de campo, abra o contrato → **Link para chamados**. O chamado já chega com o cliente e o contrato. **Gerar link novo** invalida o anterior.
+- **Prazo:** 24 horas para a primeira resposta (mudar a situação ou mandar mensagem ao cliente). Vencido, a equipe recebe aviso no app e por e-mail, uma vez.
+- **E-mail:** configure as variáveis `SMTP_*`, `URL_PUBLICA` e, se quiser, `CHAMADOS_EMAIL` (seção 6) e reinicie. Com Microsoft 365, o servidor costuma ser `smtp.office365.com`, porta 587, e a caixa que envia precisa ter o envio autenticado por SMTP (SMTP AUTH) liberado pelo TI. Confira as tentativas em `data/emails.jsonl`.
+- **Proteções do link público:** no máximo 5 chamados a cada 15 minutos por endereço IP (e 120 no total), fotos só JPG/PNG/WEBP até 5 MB (4 por chamado), campo escondido contra robôs. O acompanhamento só abre com o código que vai no e-mail; ele não mostra telefone nem e-mail.

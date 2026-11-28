@@ -106,4 +106,23 @@ Evolução da REV21 com o mesmo motor de cálculo, sem nenhuma diferença nos va
       - Para gerar com a planilha completa: `LSP_MODELO_COMPLETO=1 python3 tools/build.py`.
     - **Responsáveis por área conferidos no servidor:** quando há alguém definido em alguma área (Configurações › Usuários e permissões › Responsáveis por área), cada parte do cadastro só é gravada por quem é daquela área, e o custo real só por Custos ou Engenharia. O administrador grava tudo. Testes em `servidor/test/seguranca_test.mjs`.
     - **Fórmulas:** nenhuma mudou.
+35. Chamados no Serviço de campo.
+    - **Quem abre:** o cliente ou a própria LS Fire, por um link e **sem login**:
+      - `/chamado` é o link geral;
+      - o link do contrato (Contratos › abrir o contrato › Link para chamados) já chega com o cliente e o contrato.
+
+      A equipe também abre pelo app (Chamados › Novo chamado, ou o botão +).
+    - **O que o chamado tem:** tipo (emergência, corretiva, garantia, orçamento, dúvida), "sistema de combate a incêndio fora de operação" (crítico), equipamento, descrição, até 4 fotos e o contato de quem pediu.
+    - **Prazo:** 24 horas para a primeira resposta. A tela mostra quanto falta e quais estão vencidos. Vencido, a equipe recebe aviso no app e por e-mail.
+    - **Andamento:** Aberto → Em análise → Visita agendada → Em atendimento → Resolvido → Fechado (ou Cancelado).
+      - **Agendar visita** abre a nova visita já com o texto do chamado e liga os dois.
+      - Cada resposta pode ser para o cliente (vai por e-mail e aparece no link de acompanhamento) ou interna.
+    - **Avisos:** dentro do app (sino) e por e-mail.
+      - A equipe é avisada de chamado novo, mensagem do cliente e prazo vencido.
+      - O cliente recebe a confirmação com o link de acompanhamento e cada atualização, e responde pelo próprio link.
+      - O e-mail precisa do SMTP configurado no servidor (`servidor/INSTALACAO-TI.md`, seção 11). Sem ele, os avisos ficam só no app e o cliente vê o link na tela.
+    - **Início do Pricer:** o cartão Serviço de campo mostra os chamados em aberto e os com prazo vencido.
+    - **Segurança:** as regras estão em `servidor/SEGURANCA.md` (seção Chamados) e são conferidas em `servidor/test/chamados_test.mjs` (67 verificações) e `chamados_e2e_test.mjs` (navegador).
+    - **No claude.ai:** a equipe abre e acompanha chamados (coleção `svc_chamados`), mas não há link público nem e-mail, porque isso precisa do servidor.
+    - **Fórmulas:** nenhuma mudou.
 17. Manual de utilização: `pricer/docs/manual/` (DOCX, PDF, guia rápido, capturas e relatório de cobertura).

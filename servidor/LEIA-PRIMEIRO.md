@@ -37,7 +37,7 @@ As regras valem **no servidor**, não só na tela. Um técnico que abra o consol
 
 ## O que o TI faz
 
-1. Ler `INSTALACAO-TI.md`: Node 18+, subdomínio, HTTPS e serviço do sistema.
+1. Ler `INSTALACAO-TI.md`: Node 20+, subdomínio, HTTPS e serviço do sistema.
 2. Ler `SEGURANCA.md` antes de colocar dados reais.
 3. No primeiro início, o servidor cria o usuário `admin` com uma senha sorteada. A senha aparece no console e em `data/SENHA-INICIAL.txt`. Ela é trocada no primeiro acesso.
 

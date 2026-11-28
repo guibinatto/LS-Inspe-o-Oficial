@@ -10,7 +10,7 @@ import {
   Printer, Trash2, Eye, MapPin, Phone, Clock, DollarSign,
   CalendarDays, Pencil, Save, FilePlus2, History,
   LogOut, Shield, ShieldCheck, UserCog, ScrollText,
-  Wifi, WifiOff, RefreshCw, Menu, Bell
+  Wifi, WifiOff, RefreshCw, Menu, Bell, LifeBuoy, Copy, Send, Siren, Link2
 } from "lucide-react";
 
 const STORAGE_PREFIX = "lsfire:";
@@ -19,7 +19,7 @@ const KV_STORE = "kv";
 const SYNC_STORE = "syncQueue";
 const SYNC_META_KEY = "sync_meta";
 const DEVICE_ID_KEY = "device_id";
-const SYNCABLE_KEYS = new Set(["contratos", "tecnicos", "visitas", "relatorios", "auditoria", "notificacoes"]);
+const SYNCABLE_KEYS = new Set(["contratos", "tecnicos", "visitas", "relatorios", "auditoria", "notificacoes", "chamados"]);
 // Módulo integrado ao LS Pricer (servidor LS Fire): o login, os usuários e as permissões são do servidor.
 // O servidor filtra o que cada perfil recebe (técnico não recebe valores; cliente só o contrato dele) e
 // confere o que cada perfil pode gravar. Os cabeçalhos abaixo vão em toda chamada à API.
@@ -2013,7 +2013,7 @@ function Modal({ open, onClose, title, children, wide, full }) {
            className="bg-white rounded-xl shadow-2xl flex flex-col outline-none"
            style={{ maxWidth: full ? "calc(100vw - 32px)" : wide ? 1100 : 640, width: "100%", maxHeight: "92vh" }}>
         <div className="flex items-center justify-between gap-3 p-4 sm:p-5 border-b" style={{ borderColor: C.border }}>
-          <h3 id={tituloId} className="text-base sm:text-lg font-bold break-words" style={{ color: C.gray }}>{title}</h3>
+          <h2 id={tituloId} className="text-base sm:text-lg font-bold break-words" style={{ color: C.gray }}>{title}</h2>
           <button onClick={onClose} aria-label="Fechar" title="Fechar" className="p-1 rounded hover:bg-gray-100 shrink-0"><X size={20} /></button>
         </div>
         <div className="flex-1 overflow-y-auto p-4 sm:p-5">{children}</div>
@@ -2504,7 +2504,7 @@ if (typeof window !== "undefined") {
 // tela pedida no endereço (#agenda, #relatorios…): o submenu do Pricer abre o módulo direto nela
 const abaDoEndereco = () => { try { const h = decodeURIComponent(String(window.location.hash || "").slice(1)); return /^[a-z-]{2,30}$/.test(h) ? h : null; } catch { return null; } };
 // grupos do menu, na ordem do trabalho (os mesmos do submenu "Serviço de campo" do Pricer)
-const GRUPO_ABA = { dashboard: "", agenda: "Operação", visitas: "Operação", "meus-atendimentos": "Operação", relatorios: "Relatórios", aprovacoes: "Relatórios", contratos: "Contratos e equipe", tecnicos: "Contratos e equipe", usuarios: "Controle", auditoria: "Controle" };
+const GRUPO_ABA = { dashboard: "", chamados: "Operação", agenda: "Operação", visitas: "Operação", "meus-atendimentos": "Operação", relatorios: "Relatórios", aprovacoes: "Relatórios", contratos: "Contratos e equipe", tecnicos: "Contratos e equipe", usuarios: "Controle", auditoria: "Controle" };
 
 export default function App() {
   const [tab, setTab] = useState(() => (typeof window !== "undefined" && abaDoEndereco()) || "dashboard");
@@ -2527,6 +2527,10 @@ export default function App() {
   const [visitas, setVisitas] = useState([]);
   const [relatorios, setRelatorios] = useState([]);
   const [notificacoes, setNotificacoes] = useState([]);
+  const [chamados, setChamados] = useState([]);
+  const [chamadoAberto, setChamadoAberto] = useState(null); // id
+  const [novoChamado, setNovoChamado] = useState(false);
+  const [chamadosConfig, setChamadosConfig] = useState(null);
   const [fabOpen, setFabOpen] = useState(false);
   const [newVisitOpen, setNewVisitOpen] = useState(null); // { contratoIdFixo? }
   const [contratoModal, setContratoModal] = useState(null); // contratoId
@@ -2625,6 +2629,7 @@ export default function App() {
     }
     const au = await loadStore("auditoria"); if (au) setAuditoria(au);
     const nt = await loadStore("notificacoes"); if (nt) setNotificacoes(nt);
+    const ch = await loadStore("chamados"); if (ch) setChamados(ch);
 
     // Devolve os dados recém-lidos (não o state do React, que só atualiza no
     // próximo render) — necessário para a reconciliação de números provisórios.
@@ -2778,6 +2783,12 @@ export default function App() {
   useEffect(() => { if (bootReady) (async () => { try { await window.storage?.set?.("relatorios",JSON.stringify(relatorios));} catch {} })(); }, [relatorios, bootReady]);
   useEffect(() => { if (bootReady) (async () => { try { await window.storage?.set?.("notificacoes",JSON.stringify(notificacoes));} catch {} })(); }, [notificacoes, bootReady]);
   useEffect(() => { if (bootReady) (async () => { try { await window.storage?.set?.("auditoria", JSON.stringify(auditoria));} catch {} })(); }, [auditoria, bootReady]);
+  useEffect(() => { if (bootReady) (async () => { try { await window.storage?.set?.("chamados", JSON.stringify(chamados));} catch {} })(); }, [chamados, bootReady]);
+  // link público e e-mail dos chamados (só no servidor)
+  useEffect(() => {
+    if (!bootReady || window.__LSF_CLAUDE) return;
+    fetch("/api/svc/chamados/config", { credentials: "same-origin", headers: API_HEADERS }).then(r => (r.ok ? r.json() : null)).then(j => { if (j) setChamadosConfig(j); }).catch(() => {});
+  }, [bootReady]);
 
   // Sair: envia o que falta, apaga os dados do serviço guardados neste aparelho e encerra a sessão no servidor.
   const fazerLogout = async () => {
@@ -2942,6 +2953,7 @@ export default function App() {
     if (!sessao) return [];
     return notificacoes.filter(n => {
       if (n.tipo === "novo_pendente") return APROVADOR_PERFIS.includes(sessao.perfil);
+      if (String(n.tipo).startsWith("chamado_")) return APROVADOR_PERFIS.includes(sessao.perfil);
       if (sessao.perfil !== "tecnico") return false;
       if (!n.tecnicoId) return true; // relatório sem técnico definido — aviso vale para qualquer técnico
       return mesmoId(n.tecnicoId, meuTecId);
@@ -2975,6 +2987,7 @@ export default function App() {
   // visita agendada (ainda sem relatório), leva para "Meus Atendimentos".
   const abrirNotificacao = (n) => {
     marcarNotificacaoLida(n.id);
+    if (String(n.tipo).startsWith("chamado_")) { setTab("chamados"); if (n.chamadoId) setChamadoAberto(n.chamadoId); return; }
     if (n.tipo === "visita_agendada" || n.tipo === "atendimento_atribuido") { setTab("meus-atendimentos"); return; }
     const r = relatorios.find(x => x.id === n.relatorioId);
     if (r) setPreviewRel(r);
@@ -3088,9 +3101,14 @@ export default function App() {
     ? relatorios
     : relatorios.filter(r => r.contratoId === sessao.clienteId);
 
+  const chamadosVisiveis = can(perfilAtual, "verTodosContratos") ? chamados : chamados.filter(c => c.contratoId === sessao.clienteId);
+  const podeChamado = can(perfilAtual, "agendar") || can(perfilAtual, "inspecionar");
+  const chamadoAtual = chamadoAberto != null ? chamadosVisiveis.find(c => String(c.id) === String(chamadoAberto)) : null;
+  const salvarChamado = (novo) => setChamados(cs => cs.map(c => (c.id === novo.id ? novo : c)));
   // na ordem do trabalho: agendar → executar → relatar → aprovar; depois contratos e equipe; por fim o controle
   const navItens = [
             { id: "dashboard",  label: "Painel",     Icon: Home,      show: true },
+            { id: "chamados",   label: "Chamados",   Icon: LifeBuoy,  show: true },
             { id: "agenda",     label: "Agenda",     Icon: Calendar,  show: can(perfilAtual, "agendar") || can(perfilAtual, "inspecionar") },
             { id: "visitas",    label: "Visitas técnicas", Icon: ClipboardList, show: can(perfilAtual, "agendar") || can(perfilAtual, "inspecionar") || can(perfilAtual, "verRelatorios") },
             { id: "meus-atendimentos", label: perfilAtual === "tecnico" ? "Meus atendimentos" : "Atendimentos por técnico", Icon: ClipboardCheck, show: perfilAtual === "tecnico" || can(perfilAtual, "aprovarRelatorios") },
@@ -3193,6 +3211,7 @@ export default function App() {
           <NotificationBell notificacoes={notificacoesParaExibir} naoLidas={notificacoesNaoLidas.length} onOpenNotificacao={abrirNotificacao} onMarkAllRead={marcarTodasNotificacoesLidas} alinharDireita />
         </div>
         {tab === "dashboard"  && <Dashboard visitas={visitas} contratos={contratosVisiveis} relatorios={relatoriosVisiveis} tecnicos={tecnicos} kpiActions={kpiActions} podeAprovar={can(perfilAtual, "aprovarRelatorios")} tecnicoId={perfilAtual === "tecnico" ? meuTecId : null} onOpenContrato={setContratoModal} onOpenVisita={(v) => v.despacho ? setItmFor(v) : setDespachoFor(v)} />}
+        {tab === "chamados" && <ChamadosView chamados={chamadosVisiveis} contratos={contratosVisiveis} config={chamadosConfig} podeCriar={podeChamado} ehCliente={perfilAtual === "cliente"} onOpen={setChamadoAberto} onNew={() => setNovoChamado(true)} />}
         {tab === "meus-atendimentos" && (perfilAtual === "tecnico" || can(perfilAtual, "aprovarRelatorios")) && <MeusAtendimentosView visitas={visitas} contratos={contratosVisiveis} tecnicos={tecnicos} tecnicoId={meuTecId} souGestor={perfilAtual !== "tecnico"} onDespacho={setDespachoFor} onItm={setItmFor} onDocumento={setDocumentoInternoFor} />}
         {tab === "contratos"  && <Contratos contratos={contratosVisiveis} visitas={visitas} relatorios={relatoriosVisiveis} tecnicos={tecnicos} onOpen={setContratoModal} onNew={() => setContratoEdit({})} />}
         {tab === "agenda"     && <Agenda visitas={visitas} contratos={contratosVisiveis} tecnicos={tecnicos} onDespacho={setDespachoFor} onItm={setItmFor} onDocumento={setDocumentoInternoFor} />}
@@ -3207,6 +3226,12 @@ export default function App() {
       <div className="fixed bottom-6 right-6 z-40 print:hidden">
         {fabOpen && (
           <div className="absolute bottom-16 right-0 bg-white rounded-xl shadow-xl border p-2 w-64 mb-2" style={{ borderColor: C.border }}>
+            {podeChamado && (
+              <button onClick={() => { setNovoChamado(true); setFabOpen(false); }}
+                      className="w-full text-left px-3 py-2 rounded text-sm font-semibold flex items-center gap-2 hover:bg-orange-50">
+                <LifeBuoy size={16} style={{ color: C.orangeDark }} /> Novo chamado
+              </button>
+            )}
             {can(perfilAtual, "agendar") && (
               <button onClick={() => { setNewVisitOpen({}); setFabOpen(false); }}
                       className="w-full text-left px-3 py-2 rounded text-sm font-semibold flex items-center gap-2 hover:bg-orange-50">
@@ -3271,13 +3296,46 @@ export default function App() {
                 setItmFor(visitaCriada);
                 logAudit("relatorio_avulso", `Relatório avulso ${TIPO_REL[visita.tipo]?.nome} iniciado em ${fmtDate(visita.data)}`);
               } else {
-                setVisitas(vs => [...vs, visitaCriada]);
+                const chId = newVisitOpen?.chamadoId;
+                setVisitas(vs => [...vs, chId ? { ...visitaCriada, chamadoId: chId } : visitaCriada]);
+                if (chId) setChamados(cs => cs.map(c => c.id !== chId ? c : { ...c, visitaId: visitaCriada.id, tecnicoId: visitaCriada.tecnicoId ?? c.tecnicoId ?? null, status: chamadoEncerrado(c) ? c.status : "agendado",
+                  respondidoEm: c.respondidoEm || new Date().toISOString(),
+                  historico: [...(c.historico || []), { id: Date.now() + "-v", em: new Date().toISOString(), tipo: "status", status: "agendado", texto: `Visita marcada para ${fmtDate(visitaCriada.data)}`, publico: true, ...(window.__LSF_CLAUDE ? { autor: "lsf", por: sessao?.nome || "" } : {}) }] }));
                 logAudit("visita_agendada", `Visita ${TIPO_REL[visita.tipo]?.nome} agendada — ${contratos.find(c=>c.id===visita.contratoId)?.cliente || "avulsa"} em ${fmtDate(visita.data)}`);
                 criarNotificacao({ tipo: "visita_agendada", visita: visitaCriada });
                 if (action === "despachar") setDespachoFor(visitaCriada);
               }
               setNewVisitOpen(null);
             }} />
+        </Modal>
+      )}
+
+      {novoChamado && (
+        <Modal open onClose={() => setNovoChamado(false)} title="Novo chamado" wide>
+          <NovoChamadoForm contratos={contratosVisiveis} onSave={async (c) => {
+            // no claude.ai não há servidor para numerar: o número sai da numeração do Pricer
+            let novo = c;
+            if (window.__LSF_CLAUDE) { const n = await alocarNumeroServidor("chamado"); novo = { ...c, numero: n || null, criadoPor: sessao?.nome || "", historico: [{ id: "abertura", em: c.criadoEm, tipo: "abertura", texto: "Chamado aberto pela equipe (" + (sessao?.nome || "") + ")", publico: true, autor: "lsf", por: sessao?.nome || "" }] }; }
+            setChamados(cs => [...cs, novo]);
+            logAudit("chamado_aberto", `Chamado ${novo.numero || "novo"} — ${novo.cliente || ""} aberto`);
+            setNovoChamado(false); setTab("chamados"); setChamadoAberto(novo.id);
+          }} />
+        </Modal>
+      )}
+
+      {chamadoAtual && (
+        <Modal open onClose={() => setChamadoAberto(null)} title={`${chamadoNumero(chamadoAtual)} · ${chamadoAtual.cliente || chamadoAtual.solicitante?.nome || ""}`} wide>
+          <ChamadoDetail chamado={chamadoAtual} contratos={contratosVisiveis} tecnicos={tecnicos} visitas={visitas} podeAlterar={podeChamado} ehCliente={perfilAtual === "cliente"}
+            onUpdate={(novo) => {
+              const antes = chamadoAtual;
+              // no claude.ai não há servidor: o carimbo do histórico (quem e quando) é feito aqui
+              const n = window.__LSF_CLAUDE ? { ...novo, historico: (novo.historico || []).map(h => (antes.historico || []).some(x => x.id === h.id) ? h : { ...h, autor: "lsf", por: sessao?.nome || "" }) } : novo;
+              salvarChamado(n);
+              if (n.status !== antes.status) logAudit("chamado_status", `Chamado ${n.numero || ""}: ${STATUS_CHAMADO[antes.status]?.nome || antes.status} → ${STATUS_CHAMADO[n.status]?.nome || n.status}`);
+            }}
+            onAgendar={(c) => { setChamadoAberto(null); setNewVisitOpen({ contratoIdFixo: c.contratoId || undefined, tipo: c.tipo === "orcamento" || c.tipo === "duvida" ? "inspecao" : "corretiva", tecnicoId: c.tecnicoId ?? undefined,
+              demanda: `Chamado ${c.numero || ""} — ${TIPO_CHAMADO[c.tipo]?.nome || ""}${c.critico ? " (SISTEMA FORA DE OPERAÇÃO)" : ""}\n${c.equipamento ? "Equipamento: " + c.equipamento + "\n" : ""}${c.descricao || ""}\nSolicitante: ${[c.solicitante?.nome, c.solicitante?.telefone, c.solicitante?.email].filter(Boolean).join(" · ")}`, chamadoId: c.id }); }}
+            onAbrirVisita={(v) => { setChamadoAberto(null); v.despacho ? setItmFor(v) : setDespachoFor(v); }} />
         </Modal>
       )}
 
@@ -3768,6 +3826,7 @@ function ContratoDetail({ contrato, tecnicos, visitas, relatorios, onClose, onEd
                   Contrato criado a partir da proposta <b>{contrato.propostaNumero}</b> do LS Pricer{contrato.criadoPor ? ` por ${contrato.criadoPor}` : ""}.
                 </div>
               )}
+              {podeGerenciar && <LinkChamadoContrato contrato={contrato} />}
               {verValores && (
               <section>
                 <h3 className="font-bold text-sm uppercase tracking-wide mb-3" style={{ color: C.orangeDark }}>Dados contratuais</h3>
@@ -4265,13 +4324,16 @@ function conformidadeNum(r) {
 // funciona só enquanto o app está aberto, lendo o estado sincronizado.
 function NotificationBell({ notificacoes, naoLidas, onOpenNotificacao, onMarkAllRead, alinharDireita = false }) {
   const [open, setOpen] = useState(false);
-  const ICONS = { novo_pendente: ClipboardCheck, aprovado: CheckCircle2, devolvido: AlertTriangle, visita_agendada: Calendar, atendimento_atribuido: FilePlus2 };
-  const CORES = { novo_pendente: C.blue, aprovado: C.ok, devolvido: C.nok, visita_agendada: C.orange, atendimento_atribuido: C.orange };
+  const ICONS = { novo_pendente: ClipboardCheck, aprovado: CheckCircle2, devolvido: AlertTriangle, visita_agendada: Calendar, atendimento_atribuido: FilePlus2, chamado_novo: LifeBuoy, chamado_mensagem: MessageSquare, chamado_atrasado: AlertTriangle };
+  const CORES = { novo_pendente: C.blue, aprovado: C.ok, devolvido: C.nok, visita_agendada: C.orange, atendimento_atribuido: C.orange, chamado_novo: C.orange, chamado_mensagem: C.blue, chamado_atrasado: C.nok };
   const texto = (n) => {
     if (n.tipo === "novo_pendente") return `Novo relatório aguardando aprovação — ${n.relatorioCodigo} · ${n.cliente || ""}`;
     if (n.tipo === "aprovado") return `Relatório aprovado — ${n.relatorioCodigo} · ${n.cliente || ""}`;
     if (n.tipo === "devolvido") return `Devolvido para correção — ${n.relatorioCodigo}${n.motivo ? `: ${n.motivo}` : ""}`;
     if (n.tipo === "visita_agendada") return `Nova visita agendada para ${fmtDate(n.visitaData)} — ${n.cliente || ""}`;
+    if (n.tipo === "chamado_novo") return `${n.critico ? "CRÍTICO — " : ""}Novo chamado ${n.chamadoNumero || ""} · ${n.cliente || ""}`;
+    if (n.tipo === "chamado_mensagem") return `Mensagem do cliente no chamado ${n.chamadoNumero || ""} · ${n.cliente || ""}`;
+    if (n.tipo === "chamado_atrasado") return `Chamado ${n.chamadoNumero || ""} passou de 24 h sem resposta · ${n.cliente || ""}`;
     if (n.tipo === "atendimento_atribuido") return `${n.visitaTipo ? (TIPO_REL[n.visitaTipo]?.nome || "Atendimento") : "Atendimento"} atribuído a você, com rascunho já iniciado — ${fmtDate(n.visitaData)} · ${n.cliente || ""}`;
     return n.tipo;
   };
@@ -4886,6 +4948,394 @@ function TecnicoForm({ initial, onSave }) {
 // ═══════════════════════════════════════════════════════════════════════════
 // Fila de aprovações: só os relatórios que precisam de atenção do aprovador
 // (pendentes) e, para contexto, os que foram devolvidos e ainda não voltaram.
+// ═══════════════════════════════════════════════════════════════════════════
+// CHAMADOS — pedidos do cliente (link público, sem login) e da equipe
+// O servidor numera, calcula o prazo de resposta (24 h), guarda o histórico e manda os e-mails.
+// ═══════════════════════════════════════════════════════════════════════════
+const TIPO_CHAMADO = {
+  emergencia: { nome: "Emergência", cor: C.nok, bg: C.nokLight },
+  corretiva:  { nome: "Manutenção corretiva", cor: C.amber, bg: C.amberLight },
+  garantia:   { nome: "Garantia", cor: C.purple, bg: C.purpleLight },
+  orcamento:  { nome: "Pedido de orçamento", cor: C.blue, bg: C.blueLight },
+  duvida:     { nome: "Dúvida técnica", cor: C.grayMid, bg: C.grayLight },
+};
+const STATUS_CHAMADO = {
+  aberto:         { nome: "Aberto", cor: C.orangeDark, bg: C.orangeLight },
+  triagem:        { nome: "Em análise", cor: C.blue, bg: C.blueLight },
+  agendado:       { nome: "Visita agendada", cor: C.purple, bg: C.purpleLight },
+  em_atendimento: { nome: "Em atendimento", cor: C.amber, bg: C.amberLight },
+  resolvido:      { nome: "Resolvido", cor: C.ok, bg: C.okLight },
+  fechado:        { nome: "Fechado", cor: C.grayMid, bg: C.grayLight },
+  cancelado:      { nome: "Cancelado", cor: C.grayMid, bg: C.grayLight },
+};
+const PRAZO_CHAMADO_H = 24;
+const chamadoEncerrado = (c) => ["resolvido", "fechado", "cancelado"].includes(c?.status);
+const chamadoAtrasado = (c, agora = Date.now()) => c?.status === "aberto" && !c.respondidoEm && Date.parse(c.prazoResposta) < agora;
+const chamadoNumero = (c) => c?.numero ? `Chamado ${c.numero}` : "Chamado (número na próxima sincronização)";
+function prazoChamadoTexto(c, agora = Date.now()) {
+  if (c.respondidoEm) return { txt: `Respondido em ${fmtDateTime(c.respondidoEm)}`, cor: C.ok };
+  if (c.status !== "aberto") return { txt: "Respondido", cor: C.ok };
+  const falta = Date.parse(c.prazoResposta) - agora;
+  if (!Number.isFinite(falta)) return { txt: "", cor: C.grayMid };
+  const h = Math.floor(Math.abs(falta) / 3600000), m = Math.floor((Math.abs(falta) % 3600000) / 60000);
+  const dur = h ? `${h} h${m ? " " + m + " min" : ""}` : `${m} min`;
+  return falta >= 0 ? { txt: `Responder em ${dur}`, cor: falta < 4 * 3600000 ? C.amber : C.grayMid } : { txt: `Prazo vencido há ${dur}`, cor: C.nok };
+}
+function ChamadoBadge({ mapa, valor }) {
+  const x = mapa[valor] || { nome: valor || "—", cor: C.grayMid, bg: C.grayLight };
+  return <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold" style={{ color: x.cor, background: x.bg }}>{x.nome}</span>;
+}
+// endereço de cada foto: as do link público ficam no servidor; as da equipe vão dentro do chamado
+const fotoChamadoUrl = (f) => f?.data || (f?.id ? `/api/svc/chamados/foto/${encodeURIComponent(f.id)}` : "");
+
+function CopiarLink({ url, rotulo = "Copiar" }) {
+  const [ok, setOk] = useState(false);
+  return (
+    <div className="flex items-stretch gap-2 flex-wrap">
+      <input readOnly value={url} onFocus={e => e.target.select()} aria-label="Link" className="flex-1 min-w-[200px] border rounded-lg px-3 py-2 text-xs" style={{ borderColor: C.border, background: C.grayLight, color: C.gray }} />
+      <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(url); setOk(true); setTimeout(() => setOk(false), 2000); } catch { /* o campo já fica selecionado */ } }}
+              className="px-3 py-2 rounded-lg text-xs font-bold border flex items-center gap-1" style={{ borderColor: C.border, color: C.orangeDark }}>
+        <Copy size={13} aria-hidden="true" /> {ok ? "Copiado" : rotulo}
+      </button>
+    </div>
+  );
+}
+
+function ChamadosView({ chamados, contratos, config, podeCriar, ehCliente, onOpen, onNew }) {
+  const [filtro, setFiltro] = useState("abertos");
+  const [busca, setBusca] = useState("");
+  const [agora, setAgora] = useState(Date.now());
+  useEffect(() => { const t = setInterval(() => setAgora(Date.now()), 60000); return () => clearInterval(t); }, []);
+  const filtros = {
+    abertos: { nome: "Em aberto", f: (c) => !chamadoEncerrado(c) },
+    atrasados: { nome: "Prazo vencido", f: (c) => chamadoAtrasado(c, agora) },
+    criticos: { nome: "Críticos", f: (c) => c.critico && !chamadoEncerrado(c) },
+    encerrados: { nome: "Encerrados", f: chamadoEncerrado },
+    todos: { nome: "Todos", f: () => true },
+  };
+  const q = busca.trim().toLowerCase();
+  const lista = chamados.filter(filtros[filtro].f)
+    .filter(c => !q || [c.numero, c.cliente, c.descricao, c.equipamento, c.solicitante?.nome, c.solicitante?.email].some(x => String(x || "").toLowerCase().includes(q)))
+    .sort((a, b) => (chamadoAtrasado(b, agora) - chamadoAtrasado(a, agora)) || ((!!b.critico && !chamadoEncerrado(b)) - (!!a.critico && !chamadoEncerrado(a))) || String(b.criadoEm || "").localeCompare(String(a.criadoEm || "")));
+  const nomeContrato = (id) => contratos.find(c => c.id === id)?.cliente;
+  const claude = typeof window !== "undefined" && !!window.__LSF_CLAUDE;
+  return (
+    <div className="p-4 sm:p-8">
+      <div className="mb-5 flex items-start justify-between gap-3 flex-wrap">
+        <div>
+          <h1 className="text-3xl font-black" style={{ color: C.gray }}>Chamados</h1>
+          <p className="text-sm mt-1" style={{ color: C.grayMid }}>{ehCliente ? "Chamados do seu contrato." : `Pedidos de clientes e da equipe. Prazo de resposta: ${PRAZO_CHAMADO_H} horas.`}</p>
+        </div>
+        {podeCriar && (
+          <button onClick={onNew} className="px-4 py-2 rounded-lg text-sm font-bold text-white flex items-center gap-2" style={{ background: C.orangeFill }}>
+            <Plus size={16} aria-hidden="true" /> Novo chamado
+          </button>
+        )}
+      </div>
+
+      {!ehCliente && (
+        <div className="border rounded-xl p-4 mb-5" style={{ borderColor: C.border, background: C.white }}>
+          {claude ? (
+            <div className="text-xs" style={{ color: C.grayMid }}>
+              <b style={{ color: C.gray }}>No claude.ai não há link público nem e-mail.</b> Aqui a equipe abre e acompanha os chamados. O link para o cliente abrir chamado sem login e os e-mails automáticos funcionam no servidor LS Fire.
+            </div>
+          ) : config?.linkGeral ? (
+            <>
+              <div className="text-xs font-bold uppercase tracking-wide mb-2" style={{ color: C.orangeDark }}>Link para abrir chamado (sem login)</div>
+              <CopiarLink url={config.linkGeral} />
+              <div className="text-[11px] mt-2" style={{ color: C.grayMid }}>Qualquer pessoa com o link abre um chamado. Para o cliente de contrato, use o link do contrato (Contratos → abrir o contrato → Link para chamados): o chamado já chega com o contrato.</div>
+              {config.email === false && (
+                <div className="text-xs mt-3 p-2 rounded flex items-start gap-2" style={{ background: C.amberLight, color: C.amber }}>
+                  <AlertTriangle size={14} className="shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>O e-mail está desligado no servidor: os avisos ficam só aqui no app e o cliente vê o link de acompanhamento na tela, ao abrir o chamado. O TI liga o envio configurando o SMTP (INSTALACAO-TI.md).</span>
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="text-xs" style={{ color: C.grayMid }}>Sem conexão com o servidor: o link para o cliente aparece quando a internet voltar.</div>
+          )}
+        </div>
+      )}
+
+      <div className="flex gap-2 flex-wrap mb-3" role="group" aria-label="Filtrar chamados">
+        {Object.entries(filtros).map(([k, x]) => {
+          const n = chamados.filter(x.f).length;
+          return <TabPill key={k} label={`${x.nome} (${n})`} active={filtro === k} onClick={() => setFiltro(k)} color={k === "atrasados" && n ? C.nok : C.gray} bg={C.grayLight} />;
+        })}
+      </div>
+      <div className="relative mb-4 max-w-md">
+        <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: C.grayMid }} aria-hidden="true" />
+        <input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar por número, cliente, solicitante…" aria-label="Buscar chamados"
+               className="w-full border rounded-lg pl-9 pr-3 py-2 text-sm" style={{ borderColor: C.border }} />
+      </div>
+
+      {lista.length === 0 ? (
+        <div className="p-6 text-center text-sm border rounded-xl" style={{ borderColor: C.border, color: C.grayMid }}>Nenhum chamado {filtro === "todos" ? "ainda" : "neste filtro"}.</div>
+      ) : (
+        <div className="border rounded-xl divide-y" style={{ borderColor: C.border, background: C.white }}>
+          {lista.map(c => {
+            const pz = prazoChamadoTexto(c, agora);
+            return (
+              <button key={c.id} onClick={() => onOpen(c.id)} className="w-full text-left p-4 flex items-start gap-3 flex-wrap hover:bg-gray-50" data-chamado={c.numero || c.id}>
+                <div className="flex-1 min-w-[220px]">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-bold text-sm" style={{ color: C.gray }}>{chamadoNumero(c)}</span>
+                    {c.critico && <span className="px-2 py-0.5 rounded-full text-[11px] font-bold flex items-center gap-1" style={{ background: C.nokLight, color: C.nok }}><Siren size={11} aria-hidden="true" /> Sistema fora de operação</span>}
+                    <ChamadoBadge mapa={STATUS_CHAMADO} valor={c.status} />
+                  </div>
+                  <div className="text-sm mt-1" style={{ color: C.gray }}>{c.cliente || nomeContrato(c.contratoId) || c.solicitante?.nome || "—"}{c.equipamento ? ` · ${c.equipamento}` : ""}</div>
+                  <div className="text-xs mt-1 line-clamp-2" style={{ color: C.grayMid }}>{c.descricao}</div>
+                </div>
+                <div className="text-xs text-right space-y-1 shrink-0">
+                  <ChamadoBadge mapa={TIPO_CHAMADO} valor={c.tipo} />
+                  <div style={{ color: C.grayMid }}>{fmtDateTime(c.criadoEm)} · {c.origem === "link" ? "pelo link" : "pela equipe"}</div>
+                  {!chamadoEncerrado(c) && pz.txt && <div className="font-bold" style={{ color: pz.cor }}>{pz.txt}</div>}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function NovoChamadoForm({ contratos, onSave }) {
+  const [contratoId, setContratoId] = useState("");
+  const ct = contratos.find(c => String(c.id) === String(contratoId));
+  const [f, setF] = useState({ cliente: "", endereco: "", equipamento: "", tipo: "corretiva", critico: false, descricao: "", nome: "", email: "", telefone: "" });
+  const [anexos, setAnexos] = useState([]);
+  const [erro, setErro] = useState("");
+  const set = (k) => (e) => setF(x => ({ ...x, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value }));
+  const salvar = () => {
+    if (!ct && f.cliente.trim().length < 2) return setErro("Escolha o contrato ou informe o cliente.");
+    if (f.descricao.trim().length < 10) return setErro("Descreva o problema (pelo menos 10 letras).");
+    if (f.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.trim())) return setErro("E-mail do solicitante inválido.");
+    const agora = new Date().toISOString();
+    onSave({
+      id: "ch" + Date.now() + Math.random().toString(36).slice(2, 7), numero: null, origem: "interno", status: "aberto",
+      tipo: f.tipo, critico: f.critico, contratoId: ct ? ct.id : null, cliente: ct ? ct.cliente : f.cliente.trim(), endereco: ct ? (ct.endereco || "") : f.endereco.trim(),
+      equipamento: f.equipamento.trim(), descricao: f.descricao.trim(), solicitante: { nome: f.nome.trim(), email: f.email.trim().toLowerCase(), telefone: f.telefone.trim() },
+      anexos, fotos: [], tecnicoId: ct?.tecnicoId ?? null, visitaId: null, criadoEm: agora,
+      prazoResposta: new Date(Date.now() + PRAZO_CHAMADO_H * 3600000).toISOString(), respondidoEm: null, historico: [],
+    });
+  };
+  const inp = "w-full border rounded-lg px-3 py-2 text-sm";
+  return (
+    <div className="space-y-4">
+      <Field label="Contrato">
+        <select value={contratoId} onChange={e => setContratoId(e.target.value)} className={inp} style={{ borderColor: C.border }}>
+          <option value="">Sem contrato (cliente avulso)</option>
+          {contratos.map(c => <option key={c.id} value={c.id}>{c.codigo ? c.codigo + " · " : ""}{c.cliente}</option>)}
+        </select>
+      </Field>
+      {!ct && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <Field label="Cliente ou local"><input value={f.cliente} onChange={set("cliente")} className={inp} style={{ borderColor: C.border }} /></Field>
+          <Field label="Endereço"><input value={f.endereco} onChange={set("endereco")} className={inp} style={{ borderColor: C.border }} /></Field>
+        </div>
+      )}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <Field label="Solicitante"><input value={f.nome} onChange={set("nome")} className={inp} style={{ borderColor: C.border }} /></Field>
+        <Field label="E-mail do solicitante" hint="Recebe o link e as atualizações."><input type="email" value={f.email} onChange={set("email")} className={inp} style={{ borderColor: C.border }} /></Field>
+        <Field label="Telefone"><input type="tel" value={f.telefone} onChange={set("telefone")} className={inp} style={{ borderColor: C.border }} /></Field>
+      </div>
+      <Field label="Equipamento"><input value={f.equipamento} onChange={set("equipamento")} placeholder="Bomba principal diesel, jockey, painel…" className={inp} style={{ borderColor: C.border }} /></Field>
+      <div>
+        <div className="text-[11px] font-bold uppercase tracking-wide mb-1" style={{ color: C.grayMid }} id="tipoChLbl">Tipo</div>
+        <div className="flex gap-2 flex-wrap" role="radiogroup" aria-labelledby="tipoChLbl">
+          {Object.entries(TIPO_CHAMADO).map(([k, t]) => (
+            <button key={k} type="button" role="radio" aria-checked={f.tipo === k} onClick={() => setF(x => ({ ...x, tipo: k }))}
+                    className="px-3 py-1.5 rounded-full text-xs font-bold border" style={{ borderColor: f.tipo === k ? t.cor : C.border, background: f.tipo === k ? t.bg : "transparent", color: f.tipo === k ? t.cor : C.gray }}>{t.nome}</button>
+          ))}
+        </div>
+      </div>
+      <label className="flex items-start gap-2 p-3 border rounded-lg cursor-pointer" style={{ borderColor: f.critico ? C.nok : C.border }}>
+        <input type="checkbox" checked={f.critico} onChange={set("critico")} className="mt-0.5 w-4 h-4" />
+        <span className="text-sm"><b style={{ color: C.nok }}>Sistema de combate a incêndio fora de operação</b><span className="block text-xs" style={{ color: C.grayMid }}>Bomba não parte, sistema desligado ou sem água. O chamado entra como crítico.</span></span>
+      </label>
+      <Field label="O que está acontecendo"><textarea value={f.descricao} onChange={set("descricao")} rows={4} className={inp + " resize-y"} style={{ borderColor: C.border }} /></Field>
+      <div className="flex items-center gap-2 flex-wrap">
+        <AttachmentInput label="Fotos / arquivos" categoria="Anexo do chamado" onAdd={(n) => setAnexos(a => [...a, ...n])} />
+      </div>
+      {anexos.length > 0 && <AttachmentList anexos={anexos} onRemove={(id) => setAnexos(a => a.filter(x => x.id !== id))} />}
+      {erro && <div role="alert" className="text-sm p-2 rounded" style={{ background: C.nokLight, color: C.nok }}>{erro}</div>}
+      <div className="pt-3 flex justify-end border-t" style={{ borderColor: C.border }}>
+        <button onClick={salvar} className="px-4 py-2 rounded-lg text-sm font-bold text-white" style={{ background: C.orangeFill }}>Abrir chamado</button>
+      </div>
+    </div>
+  );
+}
+
+function ChLinha({ label, value }) {
+  return <div className="text-sm"><span className="text-[11px] font-bold uppercase tracking-wide mr-2" style={{ color: C.grayMid }}>{label}</span><span style={{ color: C.gray }}>{value}</span></div>;
+}
+// link do contrato para o cliente abrir chamado já identificado (só no servidor; quem gerencia contratos)
+function LinkChamadoContrato({ contrato }) {
+  const [link, setLink] = useState(""); const [erro, setErro] = useState(""); const [carregando, setCarregando] = useState(false);
+  if (typeof window !== "undefined" && window.__LSF_CLAUDE) return null;
+  const pedir = async (novo) => {
+    if (novo && !window.confirm("Gerar um link novo? O link anterior deste contrato para de funcionar.")) return;
+    setCarregando(true); setErro("");
+    try {
+      const r = await fetch("/api/svc/chamados/link", { method: "POST", credentials: "same-origin", headers: API_HEADERS, body: JSON.stringify({ contratoId: contrato.id, novo: !!novo }) });
+      const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "sem resposta do servidor");
+      setLink(j.link);
+    } catch (e) { setErro(e.message || "Não foi possível gerar o link (sem internet?)."); }
+    setCarregando(false);
+  };
+  return (
+    <section className="border rounded-lg p-3" style={{ borderColor: C.border }}>
+      <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
+        <h3 className="font-bold text-sm uppercase tracking-wide flex items-center gap-1.5" style={{ color: C.orangeDark }}><LifeBuoy size={14} aria-hidden="true" /> Link para chamados</h3>
+        {!link ? <button onClick={() => pedir(false)} disabled={carregando} className="px-3 py-1.5 rounded-lg text-xs font-bold border flex items-center gap-1" style={{ borderColor: C.border, color: C.gray }}><Link2 size={13} aria-hidden="true" /> {carregando ? "Gerando…" : "Mostrar o link"}</button>
+          : <button onClick={() => pedir(true)} disabled={carregando} className="px-3 py-1.5 rounded-lg text-xs font-bold border" style={{ borderColor: C.border, color: C.gray }}>Gerar link novo</button>}
+      </div>
+      <div className="text-[11px] mb-2" style={{ color: C.grayMid }}>O cliente abre chamado por este link, sem login, e o chamado já chega com este contrato. Mande por e-mail ou WhatsApp.</div>
+      {link && <CopiarLink url={link} />}
+      {erro && <div role="alert" className="text-xs mt-2" style={{ color: C.nok }}>{erro}</div>}
+    </section>
+  );
+}
+function ChamadoDetail({ chamado: c, contratos, tecnicos, visitas, podeAlterar, ehCliente, onUpdate, onAgendar, onAbrirVisita }) {
+  const [status, setStatus] = useState(c.status);
+  const [texto, setTexto] = useState("");
+  const [publico, setPublico] = useState(true);
+  const [aviso, setAviso] = useState("");
+  useEffect(() => { setStatus(c.status); }, [c.status]);
+  const ct = contratos.find(x => x.id === c.contratoId);
+  const visita = c.visitaId != null ? visitas.find(v => String(v.id) === String(c.visitaId)) : null;
+  const pz = prazoChamadoTexto(c);
+  const fotos = [...(c.fotos || []), ...(c.anexos || []).filter(attachmentIsImage)];
+  const outros = (c.anexos || []).filter(a => !attachmentIsImage(a));
+  const historico = (c.historico || []).filter(h => !ehCliente || h.publico).slice().reverse();
+  const registrar = () => {
+    const mudou = status !== c.status;
+    if (!mudou && texto.trim().length < 2) return setAviso("Escreva a mensagem ou mude a situação.");
+    const agora = new Date().toISOString();
+    const novos = [];
+    const id = () => Date.now() + "-" + Math.random().toString(36).slice(2, 7);
+    if (mudou) novos.push({ id: id(), em: agora, tipo: "status", status, texto: texto.trim(), publico });
+    else novos.push({ id: id(), em: agora, tipo: "mensagem", texto: texto.trim(), publico });
+    onUpdate({ ...c, status, historico: [...(c.historico || []), ...novos], respondidoEm: c.respondidoEm || ((mudou && status !== "aberto") || publico ? agora : null) });
+    setTexto(""); setAviso(publico && c.solicitante?.email ? "Registrado. O solicitante recebe por e-mail na próxima sincronização." : "Registrado.");
+  };
+  const tel = c.solicitante?.telefone; const mail = c.solicitante?.email;
+  return (
+    <div className="space-y-5">
+      <div className="flex items-center gap-2 flex-wrap">
+        <ChamadoBadge mapa={STATUS_CHAMADO} valor={c.status} />
+        <ChamadoBadge mapa={TIPO_CHAMADO} valor={c.tipo} />
+        {c.critico && <span className="px-2 py-0.5 rounded-full text-[11px] font-bold flex items-center gap-1" style={{ background: C.nokLight, color: C.nok }}><Siren size={11} aria-hidden="true" /> Sistema fora de operação</span>}
+        {!chamadoEncerrado(c) && pz.txt && <span className="text-xs font-bold" style={{ color: pz.cor }}>{pz.txt}</span>}
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="border rounded-xl p-4 space-y-1.5" style={{ borderColor: C.border }}>
+          <ChLinha label="Cliente" value={c.cliente || ct?.cliente || "—"} />
+          {ct && <ChLinha label="Contrato" value={ct.codigo || String(ct.id)} />}
+          {(c.endereco || ct?.endereco) && <ChLinha label="Endereço" value={c.endereco || ct?.endereco} />}
+          {c.equipamento && <ChLinha label="Equipamento" value={c.equipamento} />}
+          <ChLinha label="Aberto" value={`${fmtDateTime(c.criadoEm)} · ${c.origem === "link" ? "pelo link" : "pela equipe" + (c.criadoPor ? " (" + c.criadoPor + ")" : "")}`} />
+        </div>
+        <div className="border rounded-xl p-4 space-y-1.5" style={{ borderColor: C.border }}>
+          <ChLinha label="Solicitante" value={c.solicitante?.nome || "—"} />
+          {tel && <div className="text-sm"><a href={`tel:${tel.replace(/[^\d+]/g, "")}`} className="font-bold underline" style={{ color: C.orangeDark }}><Phone size={13} className="inline mr-1" aria-hidden="true" />{tel}</a>{" · "}<a href={`https://wa.me/${tel.replace(/\D/g, "").replace(/^(?!55)/, "55")}`} target="_blank" rel="noopener noreferrer" className="underline" style={{ color: C.orangeDark }}>WhatsApp</a></div>}
+          {mail && <div className="text-sm"><a href={`mailto:${mail}?subject=${encodeURIComponent("Chamado " + (c.numero || ""))}`} className="underline" style={{ color: C.orangeDark }}>{mail}</a></div>}
+          {!tel && !mail && <div className="text-xs" style={{ color: C.grayMid }}>Sem contato informado.</div>}
+        </div>
+      </div>
+
+      <div>
+        <div className="text-[11px] font-bold uppercase tracking-wide mb-1" style={{ color: C.grayMid }}>Descrição</div>
+        <div className="text-sm whitespace-pre-wrap" style={{ color: C.gray }}>{c.descricao}</div>
+      </div>
+      {fotos.length > 0 && (
+        <div className="flex gap-2 flex-wrap">
+          {fotos.map((f, i) => (
+            <a key={f.id || i} href={fotoChamadoUrl(f)} target="_blank" rel="noopener noreferrer" className="block w-28 h-28 rounded-lg overflow-hidden border" style={{ borderColor: C.border }}>
+              <img src={fotoChamadoUrl(f)} alt={`Foto ${i + 1} do chamado`} className="w-full h-full object-cover" loading="lazy" />
+            </a>
+          ))}
+        </div>
+      )}
+      {outros.length > 0 && <AttachmentList anexos={outros} />}
+
+      {!ehCliente && (
+        <div className="flex gap-2 flex-wrap">
+          {visita ? (
+            <button onClick={() => onAbrirVisita(visita)} className="px-3 py-2 rounded-lg text-xs font-bold border flex items-center gap-1" style={{ borderColor: C.border, color: C.gray }}>
+              <Calendar size={13} aria-hidden="true" /> Visita {visita.referencia || ""} · {fmtDate(visita.data)}
+            </button>
+          ) : podeAlterar && !chamadoEncerrado(c) && (
+            <button onClick={() => onAgendar(c)} className="px-3 py-2 rounded-lg text-xs font-bold text-white flex items-center gap-1" style={{ background: C.orangeFill }}>
+              <Calendar size={13} aria-hidden="true" /> Agendar visita
+            </button>
+          )}
+          {podeAlterar && (
+            <label className="flex items-center gap-2 text-xs">
+              <span style={{ color: C.grayMid }}>Técnico</span>
+              <select value={c.tecnicoId ?? ""} onChange={e => onUpdate({ ...c, tecnicoId: e.target.value === "" ? null : (Number.isFinite(+e.target.value) ? +e.target.value : e.target.value) })}
+                      className="border rounded-lg px-2 py-1.5 text-xs" style={{ borderColor: C.border }}>
+                <option value="">—</option>
+                {tecnicos.map(t => <option key={t.id} value={t.id}>{t.nome}</option>)}
+              </select>
+            </label>
+          )}
+          {podeAlterar && !c.contratoId && contratos.length > 0 && (
+            <label className="flex items-center gap-2 text-xs">
+              <span style={{ color: C.grayMid }}>Contrato</span>
+              <select value="" onChange={e => { const k = contratos.find(x => String(x.id) === e.target.value); if (k) onUpdate({ ...c, contratoId: k.id, tecnicoId: c.tecnicoId ?? k.tecnicoId ?? null }); }}
+                      className="border rounded-lg px-2 py-1.5 text-xs" style={{ borderColor: C.border }}>
+                <option value="">vincular…</option>
+                {contratos.map(k => <option key={k.id} value={k.id}>{k.codigo ? k.codigo + " · " : ""}{k.cliente}</option>)}
+              </select>
+            </label>
+          )}
+        </div>
+      )}
+
+      {podeAlterar && (
+        <div className="border rounded-xl p-4 space-y-3" style={{ borderColor: C.border, background: C.grayLight }}>
+          <div className="text-xs font-bold uppercase tracking-wide" style={{ color: C.orangeDark }}>Responder / mudar a situação</div>
+          <div className="flex gap-2 flex-wrap" role="radiogroup" aria-label="Situação do chamado">
+            {Object.entries(STATUS_CHAMADO).map(([k, s]) => (
+              <button key={k} type="button" role="radio" aria-checked={status === k} onClick={() => setStatus(k)}
+                      className="px-3 py-1.5 rounded-full text-xs font-bold border" style={{ borderColor: status === k ? s.cor : C.border, background: status === k ? s.bg : C.white, color: status === k ? s.cor : C.gray }}>{s.nome}</button>
+            ))}
+          </div>
+          <textarea value={texto} onChange={e => setTexto(e.target.value)} rows={3} aria-label="Mensagem" placeholder={publico ? "Mensagem para o cliente (vai por e-mail e aparece no link de acompanhamento)" : "Anotação interna (o cliente não vê)"}
+                    className="w-full border rounded-lg px-3 py-2 text-sm resize-y" style={{ borderColor: C.border, background: C.white }} />
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <label className="flex items-center gap-2 text-xs cursor-pointer">
+              <input type="checkbox" checked={publico} onChange={e => setPublico(e.target.checked)} className="w-4 h-4" />
+              <span>Cliente vê{mail ? " e recebe por e-mail" : ""}</span>
+            </label>
+            <button onClick={registrar} className="px-4 py-2 rounded-lg text-sm font-bold text-white flex items-center gap-2" style={{ background: C.orangeFill }}>
+              <Send size={14} aria-hidden="true" /> Registrar
+            </button>
+          </div>
+          {aviso && <div role="status" className="text-xs" style={{ color: C.grayMid }}>{aviso}</div>}
+        </div>
+      )}
+
+      <div>
+        <div className="text-[11px] font-bold uppercase tracking-wide mb-2" style={{ color: C.grayMid }}>Andamento</div>
+        {historico.length === 0 ? <div className="text-xs" style={{ color: C.grayMid }}>Sem registros ainda (sincronize).</div> : (
+          <ol className="space-y-2">
+            {historico.map((h, i) => (
+              <li key={h.id || i} className="border-l-4 pl-3 py-1" style={{ borderColor: h.autor === "cliente" ? C.blue : h.publico ? C.orange : C.border }}>
+                <div className="text-[11px]" style={{ color: C.grayMid }}>{fmtDateTime(h.em)} · {h.autor === "cliente" ? (h.por || "Cliente") : (h.por || "LS Fire")}{!h.publico ? " · interno" : ""}</div>
+                <div className="text-sm" style={{ color: C.gray }}>{h.status ? <b>{STATUS_CHAMADO[h.status]?.nome || h.status}{h.texto ? ": " : ""}</b> : null}{h.texto}</div>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function AprovacoesView({ relatorios, onView }) {
   const pendentes = relatorios.filter(r => getRelApprovalStatus(r) === "pendente");
   const devolvidos = relatorios.filter(r => getRelApprovalStatus(r) === "devolvido");
@@ -5079,17 +5529,20 @@ function NewVisitForm({ contratos, tecnicos, initial, onCreate }) {
   const avulsa = !!initial?.avulsa;
   // atendimento avulso não tem contrato: nada de herdar o primeiro da lista
   const [contratoId, setContratoId] = useState(avulsa ? null : (contratoFixo || contratos[0]?.id || ""));
-  const [tipo, setTipo] = useState("itm");
+  const [tipo, setTipo] = useState(initial?.tipo && TIPO_REL[initial.tipo] ? initial.tipo : "itm");
   const [data, setData] = useState(initial?.data || hojeLocal());
-  const [demanda, setDemanda] = useState("");
+  const [demanda, setDemanda] = useState(initial?.demanda || "");
   const [anexos, setAnexos] = useState([]);
   // técnico da visita: quem agenda sendo técnico fica como executante; senão o técnico do contrato
   const { sessao } = useAuth();
   const meu = meuTecnico(sessao, tecnicos);
   const tecPadrao = (c) => (sessao?.perfil === "tecnico" && meu ? meu.id : (c?.tecnicoId || meu?.id || tecnicos[0]?.id || ""));
-  const [tecnicoId, setTecnicoId] = useState(() => tecPadrao(avulsa ? null : contratos.find(x => x.id === (contratoFixo || contratos[0]?.id))));
+  const [tecnicoId, setTecnicoId] = useState(() => initial?.tecnicoId ?? tecPadrao(avulsa ? null : contratos.find(x => x.id === (contratoFixo || contratos[0]?.id))));
 
+  // técnico pedido por quem abriu (ex.: o do chamado) vale na abertura; trocar o contrato depois volta ao técnico do contrato
+  const tecInicialRef = useRef(initial?.tecnicoId != null);
   useEffect(() => {
+    if (tecInicialRef.current) { tecInicialRef.current = false; return; }
     const c = contratos.find(x => x.id === contratoId);
     if (c) setTecnicoId(tecPadrao(c));
   }, [contratoId]);

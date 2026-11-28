@@ -988,6 +988,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
            Cada item só aparece para o perfil que pode abrir a tela (o servidor é quem garante o acesso). -->
       <div class="navsub" id="navs_servico" role="group" aria-label="Serviço de campo" hidden>
       <button data-view="servico" data-ico="wrench" title="Serviço de campo: painel com visitas, atrasos e relatórios pendentes"><span class="nl">Painel do serviço</span></button>
+      <button type="button" data-go="servico" data-gk="svcTab" data-gv="chamados" data-ico="life-buoy" title="Chamados de clientes: abertos pelo link (sem login) ou pela equipe; prazo de resposta de 24 horas"><span class="nl">Chamados</span></button>
       <button type="button" data-go="servico" data-gk="svcTab" data-gv="agenda" data-ico="calendar-days"><span class="nl">Agenda</span></button>
       <button type="button" data-go="servico" data-gk="svcTab" data-gv="visitas" data-ico="clipboard-list" class="sec"><span class="nl">Visitas técnicas</span></button>
       <button type="button" data-go="servico" data-gk="svcTab" data-gv="meus-atendimentos" data-ico="clipboard-check" class="sec"><span class="nl">Atendimentos por técnico</span></button>
@@ -6828,6 +6829,7 @@ window.PRICER_ESCOPO_PADRAO = {
 "type": "<svg class=\"lucide lucide-type\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <polyline points=\"4 7 4 4 20 4 20 7\" /> <line x1=\"9\" x2=\"15\" y1=\"20\" y2=\"20\" /> <line x1=\"12\" x2=\"12\" y1=\"4\" y2=\"20\" /> </svg>",
 "landmark": "<svg class=\"lucide lucide-landmark\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <line x1=\"3\" x2=\"21\" y1=\"22\" y2=\"22\" /> <line x1=\"6\" x2=\"6\" y1=\"18\" y2=\"11\" /> <line x1=\"10\" x2=\"10\" y1=\"18\" y2=\"11\" /> <line x1=\"14\" x2=\"14\" y1=\"18\" y2=\"11\" /> <line x1=\"18\" x2=\"18\" y1=\"18\" y2=\"11\" /> <polygon points=\"12 2 20 7 4 7\" /> </svg>",
 "percent": "<svg class=\"lucide lucide-percent\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <line x1=\"19\" x2=\"5\" y1=\"5\" y2=\"19\" /> <circle cx=\"6.5\" cy=\"6.5\" r=\"2.5\" /> <circle cx=\"17.5\" cy=\"17.5\" r=\"2.5\" /> </svg>",
+"life-buoy": "<svg class=\"lucide lucide-life-buoy\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"m4.93 4.93 4.24 4.24\" /> <path d=\"m14.83 9.17 4.24-4.24\" /> <path d=\"m14.83 14.83 4.24 4.24\" /> <path d=\"m9.17 14.83-4.24 4.24\" /> <circle cx=\"12\" cy=\"12\" r=\"4\" /> </svg>",
 "hard-hat": "<svg class=\"lucide lucide-hard-hat\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M10 10V5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v5\" /> <path d=\"M14 6a6 6 0 0 1 6 6v3\" /> <path d=\"M4 15v-3a6 6 0 0 1 6-6\" /> <rect x=\"2\" y=\"15\" width=\"20\" height=\"4\" rx=\"1\" /> </svg>",
 "inbox": "<svg class=\"lucide lucide-inbox\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <polyline points=\"22 12 16 12 14 15 10 15 8 12 2 12\" /> <path d=\"M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z\" /> </svg>",
 "badge-check": "<svg class=\"lucide lucide-badge-check\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z\" /> <path d=\"m9 12 2 2 4-4\" /> </svg>",
@@ -14352,7 +14354,7 @@ window.PRICER_ESCOPO_PADRAO = {
         <div><kbd>↑</kbd> <kbd>↓</kbd> <kbd>Home</kbd> <kbd>End</kbd></div><div>Percorrer o menu lateral e os resultados da busca</div>
         <div><kbd>Enter</kbd></div><div>Abrir o item escolhido no menu ou na busca; num campo da planilha, gravar e sair do campo</div></div></section>
       <section class="card" id="ajuda_versao"><h2>Informações da versão</h2><div class="kv pcro">
-        <div>Aplicativo</div><div>LS Pricer REV22</div><div>Gerado em</div><div>28/11/2026 12:00 · commit c5df9a5</div>
+        <div>Aplicativo</div><div>LS Pricer REV22</div><div>Gerado em</div><div>28/11/2026 19:02 · commit cbd9121</div>
         <div>Dados</div><div>${REG.mode === 'shared' ? 'banco compartilhado da equipe (claude.ai)' : 'neste navegador (arquivo aberto localmente; sem login nem permissões por pessoa)'}</div>
         <div>Motor de cálculo</div><div>planilha REV21 (fórmulas e células preservadas; regressão com 0 diferença)</div>
         <div>Documentação</div><div><code>pricer/docs/REV22/</code> (relatórios) e <code>pricer/docs/manual/</code> (manual de utilização)</div></div></section></div>`;
@@ -14726,14 +14728,16 @@ window.PRICER_ESCOPO_PADRAO = {
   // ---------- painel inicial: resumo de todos os módulos (o app não é só formação de preço) ----------
   const hojeLocal = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   // resumo do Serviço de campo (mesma conta do servidor em /api/svc/resumo)
-  function resumoServicoDe(visitas, contratos, tecId, hoje) {
+  function resumoServicoDe(visitas, contratos, tecId, hoje, chamados) {
     const em7 = (() => { const d = new Date(hoje + 'T12:00'); d.setDate(d.getDate() + 7); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
     const V = (visitas || []).filter((v) => v && (tecId == null || String(v.tecnicoId) === String(tecId)));
     const st = (v) => String(((v.relatorio || {}).aprovacao || {}).status || '').toLowerCase();
     const aberta = (v) => v.status !== 'concluida' && st(v) !== 'aprovado' && st(v) !== 'pendente';
     return { hoje: V.filter((v) => aberta(v) && v.data === hoje).length, atrasadas: V.filter((v) => aberta(v) && v.data && v.data < hoje).length,
       semana: V.filter((v) => aberta(v) && v.data > hoje && v.data <= em7).length, aprovacao: V.filter((v) => st(v) === 'pendente').length,
-      devolvidos: V.filter((v) => st(v) === 'devolvido').length, contratos: (contratos || []).length };
+      devolvidos: V.filter((v) => st(v) === 'devolvido').length, contratos: (contratos || []).length,
+      chamados: (chamados || []).filter((c) => c && !['resolvido', 'fechado', 'cancelado'].includes(c.status)).length,
+      chamadosAtrasados: (chamados || []).filter((c) => c && c.status === 'aberto' && !c.respondidoEm && Date.parse(c.prazoResposta) < Date.now()).length };
   }
   let svcResumo = null, svcResumoEm = 0, svcResumoBusca = false;
   function pedeResumoServico() {
@@ -14743,7 +14747,7 @@ window.PRICER_ESCOPO_PADRAO = {
     (async () => {
       try {
         if (LSF()) { const r = await fetch('/api/svc/resumo?hoje=' + hojeLocal(), { credentials: 'same-origin' }); svcResumo = r.ok ? await r.json() : null; }
-        else { const [vis, con] = await Promise.all([svcLer('visitas'), svcLer('contratos')]); svcResumo = resumoServicoDe(vis, con, null, hojeLocal()); }
+        else { const [vis, con, ch] = await Promise.all([svcLer('visitas'), svcLer('contratos'), svcLer('chamados').catch(() => [])]); svcResumo = resumoServicoDe(vis, con, null, hojeLocal(), ch); }
       } catch (e) { svcResumo = null; } finally { svcResumoBusca = false; svcResumoEm = Date.now(); if (ui.view === 'painel') render(); }
     })();
     return true;
@@ -14764,8 +14768,8 @@ window.PRICER_ESCOPO_PADRAO = {
     if (pedeResumoServico()) {
       const r = svcResumo; const v = (k) => (r ? r[k] : '…');
       tiles.push(tile('wrench', 'Serviço de campo', `<div class="pnums">${num(v('hoje'), 'visitas hoje', '[data-go="servico"][data-gv="agenda"]')}${num(v('atrasadas'), 'atrasadas', '[data-go="servico"][data-gv="visitas"]', r && r.atrasadas ? 'bad' : '')}${num(v('aprovacao'), 'relatórios para aprovar', '[data-go="servico"][data-gv="aprovacoes"]', r && r.aprovacao ? 'warn' : '')}${num(v('contratos'), 'contratos', '[data-go="servico"][data-gv="contratos"]')}</div>
-        <p class="sub">${r ? `Próximos 7 dias: <b>${r.semana}</b> visita(s)${r.devolvidos ? ` · <b>${r.devolvidos}</b> relatório(s) devolvido(s) para corrigir` : ''}` : 'Carregando o resumo do serviço…'}</p>`,
-        link('Painel do serviço', '[data-view="servico"]') + link('Agenda', '[data-go="servico"][data-gv="agenda"]')));
+        <p class="sub">${r && r.chamados != null ? `Chamados em aberto: <b>${r.chamados}</b>${r.chamadosAtrasados ? ` (<b class="bad-t">${r.chamadosAtrasados}</b> com prazo de 24 h vencido)` : ''} · ` : ''}${r ? `Próximos 7 dias: <b>${r.semana}</b> visita(s)${r.devolvidos ? ` · <b>${r.devolvidos}</b> relatório(s) devolvido(s) para corrigir` : ''}` : 'Carregando o resumo do serviço…'}</p>`,
+        link('Painel do serviço', '[data-view="servico"]') + link('Chamados', '[data-go="servico"][data-gv="chamados"]') + link('Agenda', '[data-go="servico"][data-gv="agenda"]')));
     }
     { let pnA = 0, pnV = 0; try { const L = (PN.todas() || []).filter(PN.aberta); pnA = L.length; pnV = L.filter(PN.vencida).length; } catch (e) { /* sem pendências */ }
       let venc = 0; try { venc = (REG.insumos || []).filter((x) => precoVencido(x)).length; } catch (e) { venc = 0; }
@@ -14860,8 +14864,8 @@ window.PRICER_ESCOPO_PADRAO = {
   }
   function abasServico(p) {
     if (!p) return new Set();
-    if (p === 'cliente') return new Set(['dashboard', 'contratos', 'visitas', 'relatorios']);
-    const base = ['dashboard', 'agenda', 'visitas', 'meus-atendimentos', 'relatorios', 'contratos', 'tecnicos'];
+    if (p === 'cliente') return new Set(['dashboard', 'chamados', 'contratos', 'visitas', 'relatorios']);
+    const base = ['dashboard', 'chamados', 'agenda', 'visitas', 'meus-atendimentos', 'relatorios', 'contratos', 'tecnicos'];
     return new Set(p === 'tecnico' ? base : base.concat(['aprovacoes', 'auditoria']));
   }
   function atualizaNavServico() { atualizaNavServico0(); try { navMaisBotoes(); } catch (e) { /* menu ainda montando */ } }
@@ -15033,13 +15037,14 @@ window.PRICER_ESCOPO_PADRAO = {
   const repoeVal = (g, n) => { if (Array.isArray(g) && Array.isArray(n)) return n.map((v, i) => repoeVal(g[i], v)); if (g && n && typeof g === 'object' && typeof n === 'object' && !Array.isArray(g)) { const o = Object.assign({}, n); for (const [k, v] of Object.entries(g)) { if (CAMPO_VALOR.test(k)) o[k] = v; else if (k in o) o[k] = repoeVal(v, o[k]); } return o; } return n; };
   const svcCache = {}; const svcId = (id) => String(id).replace(/[^A-Za-z0-9_.~:@+-]/g, '_').slice(0, 150) || '_';
   const DESC = { relatorios: 1, auditoria: 1, notificacoes: 1 };
+  // chamados (svc_chamados): no claude.ai a equipe abre e acompanha; link público e e-mail só existem no servidor
   async function svcLer(k) {
     const q = await REG.db.collection('svc_' + k).get();
     const docs = q.docs.map((d) => d.data()).filter((x) => x && x.d && x.d.id != null).sort((a, b) => String(a.cri || a.upd || '').localeCompare(String(b.cri || b.upd || '')) * (DESC[k] ? -1 : 1));
     svcCache[k] = new Map(docs.map((x) => [String(x.d.id), { js: JSON.stringify(x.d), cri: x.cri || x.upd }])); return docs.map((x) => x.d);
   }
   async function svcGravar(k, arr, perfil) {
-    const P = PERF_SVC[perfil] || {}; const pode = { contratos: P.ct, tecnicos: P.tec, visitas: P.ag || P.insp, relatorios: P.insp, auditoria: 1, notificacoes: 1 }[k];
+    const P = PERF_SVC[perfil] || {}; const pode = { contratos: P.ct, tecnicos: P.tec, visitas: P.ag || P.insp, relatorios: P.insp, auditoria: 1, notificacoes: 1, chamados: P.ag || P.insp }[k];
     if (!pode || !Array.isArray(arr)) return;
     if (!svcCache[k]) await svcLer(k); const antes = svcCache[k]; const ids = new Set(); const agora = new Date().toISOString();
     for (const r of arr) {
@@ -15056,7 +15061,7 @@ window.PRICER_ESCOPO_PADRAO = {
   }
   async function svcNum(tipo) {
     const ref = REG.db.doc('svc_meta/seq'); try { await ref.acquire({ holder: REG.me || 'anon', ttlMs: 5000 }); } catch (e) { /* segue */ }
-    const cur = await ref.get(); const d = cur.exists ? cur.data() : {}; const n = Math.max(Number(d[tipo]) || 0, tipo === 'contrato' ? 199999 : 699999) + 1;
+    const cur = await ref.get(); const d = cur.exists ? cur.data() : {}; const n = Math.max(Number(d[tipo]) || 0, tipo === 'contrato' ? 199999 : tipo === 'chamado' ? 999 : 699999) + 1;
     await ref.set(Object.assign({}, d, { [tipo]: n })); return String(n);
   }
   async function svcRpc(op, a) {
@@ -15065,7 +15070,7 @@ window.PRICER_ESCOPO_PADRAO = {
       return { id: REG.me || 'eu', login: '', nome, servico: perfil, nivelPricer: REG.isOwner ? 4 : REG.canEditCadastro ? 3 : REG.canSaveShared ? 2 : 1, tecnicoId: null, clienteId: null, trocarSenha: false }; }
     if (op === 'get') { const arr = await svcLer(a.k); return JSON.stringify((PERF_SVC[perfil] || {}).val ? arr : arr.map(semVal)); }
     if (op === 'set') { let arr; try { arr = JSON.parse(a.v); } catch (e) { return null; } try { await svcGravar(a.k, arr, perfil); } catch (er) { toast('Serviço de campo: não gravou (' + errMsg(er) + '). No claude.ai, contratos e técnicos só são gravados por quem tem acesso de Editor; agenda, visitas e relatórios, por Contribuidor ou acima.'); throw er; } return null; }
-    if (op === 'num') return svcNum(a.tipo === 'contrato' ? 'contrato' : 'atendimento');
+    if (op === 'num') return svcNum(a.tipo === 'contrato' || a.tipo === 'chamado' ? a.tipo : 'atendimento');
     throw new Error('Operação desconhecida: ' + op);
   }
   window.addEventListener('message', async (e) => {

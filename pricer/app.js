@@ -5905,14 +5905,16 @@
   // ---------- painel inicial: resumo de todos os módulos (o app não é só formação de preço) ----------
   const hojeLocal = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   // resumo do Serviço de campo (mesma conta do servidor em /api/svc/resumo)
-  function resumoServicoDe(visitas, contratos, tecId, hoje) {
+  function resumoServicoDe(visitas, contratos, tecId, hoje, chamados) {
     const em7 = (() => { const d = new Date(hoje + 'T12:00'); d.setDate(d.getDate() + 7); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
     const V = (visitas || []).filter((v) => v && (tecId == null || String(v.tecnicoId) === String(tecId)));
     const st = (v) => String(((v.relatorio || {}).aprovacao || {}).status || '').toLowerCase();
     const aberta = (v) => v.status !== 'concluida' && st(v) !== 'aprovado' && st(v) !== 'pendente';
     return { hoje: V.filter((v) => aberta(v) && v.data === hoje).length, atrasadas: V.filter((v) => aberta(v) && v.data && v.data < hoje).length,
       semana: V.filter((v) => aberta(v) && v.data > hoje && v.data <= em7).length, aprovacao: V.filter((v) => st(v) === 'pendente').length,
-      devolvidos: V.filter((v) => st(v) === 'devolvido').length, contratos: (contratos || []).length };
+      devolvidos: V.filter((v) => st(v) === 'devolvido').length, contratos: (contratos || []).length,
+      chamados: (chamados || []).filter((c) => c && !['resolvido', 'fechado', 'cancelado'].includes(c.status)).length,
+      chamadosAtrasados: (chamados || []).filter((c) => c && c.status === 'aberto' && !c.respondidoEm && Date.parse(c.prazoResposta) < Date.now()).length };
   }
   let svcResumo = null, svcResumoEm = 0, svcResumoBusca = false;
   function pedeResumoServico() {
@@ -5922,7 +5924,7 @@
     (async () => {
       try {
         if (LSF()) { const r = await fetch('/api/svc/resumo?hoje=' + hojeLocal(), { credentials: 'same-origin' }); svcResumo = r.ok ? await r.json() : null; }
-        else { const [vis, con] = await Promise.all([svcLer('visitas'), svcLer('contratos')]); svcResumo = resumoServicoDe(vis, con, null, hojeLocal()); }
+        else { const [vis, con, ch] = await Promise.all([svcLer('visitas'), svcLer('contratos'), svcLer('chamados').catch(() => [])]); svcResumo = resumoServicoDe(vis, con, null, hojeLocal(), ch); }
       } catch (e) { svcResumo = null; } finally { svcResumoBusca = false; svcResumoEm = Date.now(); if (ui.view === 'painel') render(); }
     })();
     return true;
@@ -5943,8 +5945,8 @@
     if (pedeResumoServico()) {
       const r = svcResumo; const v = (k) => (r ? r[k] : '…');
       tiles.push(tile('wrench', 'Serviço de campo', `<div class="pnums">${num(v('hoje'), 'visitas hoje', '[data-go="servico"][data-gv="agenda"]')}${num(v('atrasadas'), 'atrasadas', '[data-go="servico"][data-gv="visitas"]', r && r.atrasadas ? 'bad' : '')}${num(v('aprovacao'), 'relatórios para aprovar', '[data-go="servico"][data-gv="aprovacoes"]', r && r.aprovacao ? 'warn' : '')}${num(v('contratos'), 'contratos', '[data-go="servico"][data-gv="contratos"]')}</div>
-        <p class="sub">${r ? `Próximos 7 dias: <b>${r.semana}</b> visita(s)${r.devolvidos ? ` · <b>${r.devolvidos}</b> relatório(s) devolvido(s) para corrigir` : ''}` : 'Carregando o resumo do serviço…'}</p>`,
-        link('Painel do serviço', '[data-view="servico"]') + link('Agenda', '[data-go="servico"][data-gv="agenda"]')));
+        <p class="sub">${r && r.chamados != null ? `Chamados em aberto: <b>${r.chamados}</b>${r.chamadosAtrasados ? ` (<b class="bad-t">${r.chamadosAtrasados}</b> com prazo de 24 h vencido)` : ''} · ` : ''}${r ? `Próximos 7 dias: <b>${r.semana}</b> visita(s)${r.devolvidos ? ` · <b>${r.devolvidos}</b> relatório(s) devolvido(s) para corrigir` : ''}` : 'Carregando o resumo do serviço…'}</p>`,
+        link('Painel do serviço', '[data-view="servico"]') + link('Chamados', '[data-go="servico"][data-gv="chamados"]') + link('Agenda', '[data-go="servico"][data-gv="agenda"]')));
     }
     { let pnA = 0, pnV = 0; try { const L = (PN.todas() || []).filter(PN.aberta); pnA = L.length; pnV = L.filter(PN.vencida).length; } catch (e) { /* sem pendências */ }
       let venc = 0; try { venc = (REG.insumos || []).filter((x) => precoVencido(x)).length; } catch (e) { venc = 0; }
@@ -6039,8 +6041,8 @@
   }
   function abasServico(p) {
     if (!p) return new Set();
-    if (p === 'cliente') return new Set(['dashboard', 'contratos', 'visitas', 'relatorios']);
-    const base = ['dashboard', 'agenda', 'visitas', 'meus-atendimentos', 'relatorios', 'contratos', 'tecnicos'];
+    if (p === 'cliente') return new Set(['dashboard', 'chamados', 'contratos', 'visitas', 'relatorios']);
+    const base = ['dashboard', 'chamados', 'agenda', 'visitas', 'meus-atendimentos', 'relatorios', 'contratos', 'tecnicos'];
     return new Set(p === 'tecnico' ? base : base.concat(['aprovacoes', 'auditoria']));
   }
   function atualizaNavServico() { atualizaNavServico0(); try { navMaisBotoes(); } catch (e) { /* menu ainda montando */ } }
@@ -6212,13 +6214,14 @@
   const repoeVal = (g, n) => { if (Array.isArray(g) && Array.isArray(n)) return n.map((v, i) => repoeVal(g[i], v)); if (g && n && typeof g === 'object' && typeof n === 'object' && !Array.isArray(g)) { const o = Object.assign({}, n); for (const [k, v] of Object.entries(g)) { if (CAMPO_VALOR.test(k)) o[k] = v; else if (k in o) o[k] = repoeVal(v, o[k]); } return o; } return n; };
   const svcCache = {}; const svcId = (id) => String(id).replace(/[^A-Za-z0-9_.~:@+-]/g, '_').slice(0, 150) || '_';
   const DESC = { relatorios: 1, auditoria: 1, notificacoes: 1 };
+  // chamados (svc_chamados): no claude.ai a equipe abre e acompanha; link público e e-mail só existem no servidor
   async function svcLer(k) {
     const q = await REG.db.collection('svc_' + k).get();
     const docs = q.docs.map((d) => d.data()).filter((x) => x && x.d && x.d.id != null).sort((a, b) => String(a.cri || a.upd || '').localeCompare(String(b.cri || b.upd || '')) * (DESC[k] ? -1 : 1));
     svcCache[k] = new Map(docs.map((x) => [String(x.d.id), { js: JSON.stringify(x.d), cri: x.cri || x.upd }])); return docs.map((x) => x.d);
   }
   async function svcGravar(k, arr, perfil) {
-    const P = PERF_SVC[perfil] || {}; const pode = { contratos: P.ct, tecnicos: P.tec, visitas: P.ag || P.insp, relatorios: P.insp, auditoria: 1, notificacoes: 1 }[k];
+    const P = PERF_SVC[perfil] || {}; const pode = { contratos: P.ct, tecnicos: P.tec, visitas: P.ag || P.insp, relatorios: P.insp, auditoria: 1, notificacoes: 1, chamados: P.ag || P.insp }[k];
     if (!pode || !Array.isArray(arr)) return;
     if (!svcCache[k]) await svcLer(k); const antes = svcCache[k]; const ids = new Set(); const agora = new Date().toISOString();
     for (const r of arr) {
@@ -6235,7 +6238,7 @@
   }
   async function svcNum(tipo) {
     const ref = REG.db.doc('svc_meta/seq'); try { await ref.acquire({ holder: REG.me || 'anon', ttlMs: 5000 }); } catch (e) { /* segue */ }
-    const cur = await ref.get(); const d = cur.exists ? cur.data() : {}; const n = Math.max(Number(d[tipo]) || 0, tipo === 'contrato' ? 199999 : 699999) + 1;
+    const cur = await ref.get(); const d = cur.exists ? cur.data() : {}; const n = Math.max(Number(d[tipo]) || 0, tipo === 'contrato' ? 199999 : tipo === 'chamado' ? 999 : 699999) + 1;
     await ref.set(Object.assign({}, d, { [tipo]: n })); return String(n);
   }
   async function svcRpc(op, a) {
@@ -6244,7 +6247,7 @@
       return { id: REG.me || 'eu', login: '', nome, servico: perfil, nivelPricer: REG.isOwner ? 4 : REG.canEditCadastro ? 3 : REG.canSaveShared ? 2 : 1, tecnicoId: null, clienteId: null, trocarSenha: false }; }
     if (op === 'get') { const arr = await svcLer(a.k); return JSON.stringify((PERF_SVC[perfil] || {}).val ? arr : arr.map(semVal)); }
     if (op === 'set') { let arr; try { arr = JSON.parse(a.v); } catch (e) { return null; } try { await svcGravar(a.k, arr, perfil); } catch (er) { toast('Serviço de campo: não gravou (' + errMsg(er) + '). No claude.ai, contratos e técnicos só são gravados por quem tem acesso de Editor; agenda, visitas e relatórios, por Contribuidor ou acima.'); throw er; } return null; }
-    if (op === 'num') return svcNum(a.tipo === 'contrato' ? 'contrato' : 'atendimento');
+    if (op === 'num') return svcNum(a.tipo === 'contrato' || a.tipo === 'chamado' ? a.tipo : 'atendimento');
     throw new Error('Operação desconhecida: ' + op);
   }
   window.addEventListener('message', async (e) => {

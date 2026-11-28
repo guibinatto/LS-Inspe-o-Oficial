@@ -52,7 +52,7 @@ try {
   // submenus do Serviço de campo no Pricer do servidor (gestor: todas as telas de gestão)
   await p.evaluate(() => { const h = document.querySelector('[data-navgt="servico"]'); if (h.getAttribute("aria-expanded") !== "true") h.click(); });
   const subG = await p.evaluate(() => [...document.querySelectorAll('#navs_servico [data-gk="svcTab"]')].filter((x) => !x.hidden).map((x) => x.dataset.gv));
-  confere("submenus do Serviço de campo para o gestor (8 telas)", subG.length === 8 && subG.includes("aprovacoes"), subG.join(","));
+  confere("submenus do Serviço de campo para o gestor (9 telas, com Chamados)", subG.length === 9 && subG.includes("aprovacoes") && subG[0] === "chamados", subG.join(","));
   await p.click('#navs_servico [data-gv="contratos"]');
   await fr.waitForFunction(() => /contratos/i.test((document.querySelector('.lsf-tab[aria-current="page"]') || {}).innerText || ""), null, { timeout: 10000 }).catch(() => {});
   confere("submenu Contratos abre a tela de contratos do módulo", /contratos/i.test(await fr.evaluate(() => (document.querySelector('.lsf-tab[aria-current="page"]') || {}).innerText || "")));

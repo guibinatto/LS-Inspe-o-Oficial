@@ -117,12 +117,32 @@ Os testes rodaram no Chromium deste ambiente, em largura de computador e de celu
 - **Backup na mesma máquina:** o TI precisa copiar a pasta `data/` para fora todos os dias.
 - **Responsáveis e anexos:** os responsáveis por área, os aprovadores e os PDFs anexados não vêm no backup do claude.ai e precisam ser refeitos no servidor.
 
+## Chamados
+
+- **Abertura sem login:**
+  - `/chamado` é o link geral: pede nome, telefone ou e-mail, empresa, equipamento, tipo, se o sistema está fora de operação, descrição e até 4 fotos;
+  - o link do contrato (Contratos › contrato › Link para chamados) dispensa a empresa e liga o chamado ao contrato e ao técnico dele;
+  - a equipe também abre pelo app.
+- **Número:** 1000, 1001… (numeração própria do servidor).
+- **Prazo:** 24 horas para a primeira resposta. Conta como resposta mudar a situação ou mandar mensagem ao cliente.
+- **Situações:** Aberto, Em análise, Visita agendada, Em atendimento, Resolvido, Fechado, Cancelado.
+- **Agendar visita:** a nova visita vem com o texto do chamado e o tipo sugerido (corretiva; inspeção para orçamento e dúvida). A visita guarda o chamado e o chamado guarda a visita.
+- **Acompanhamento do cliente:** pelo link do e-mail (ou da tela de abertura) o cliente vê a situação, a data da visita e as respostas públicas da equipe, e manda mensagens.
+- **Avisos:**
+  - no app, o sino da gestão (Gestor, Coordenador, Supervisor e Administrador) avisa chamado novo, mensagem do cliente e prazo vencido;
+  - por e-mail, para a equipe (`CHAMADOS_EMAIL` ou os gestores e coordenadores com e-mail) e para o solicitante.
+- **Quem faz o quê:**
+  - Gestor, Coordenador, Supervisor e Técnico abrem e respondem chamados;
+  - o Cliente logado vê os chamados do contrato dele, sem as anotações internas;
+  - só o Administrador exclui.
+- **Configuração:** `servidor/INSTALACAO-TI.md`, seções 6 e 11. Segurança: `servidor/SEGURANCA.md`, seção Chamados.
+
 ## Visualização no claude.ai
 
 O módulo também foi colocado no Pricer publicado no claude.ai, como visualização, para usar antes de o servidor ser instalado.
 
 - **Onde está:** item **Serviço de campo** no menu lateral. O módulo (pasta `pricer/servico-claude`, gerada com `LSF_ALVO=claude npx vite build` em `servidor/servico-web`) é publicado junto com o Pricer e roda numa moldura.
-- **Onde ficam os dados:** o módulo pede ao Pricer, por mensagens; o Pricer grava no banco do claude.ai, um documento por registro, nas coleções `svc_contratos`, `svc_tecnicos`, `svc_visitas`, `svc_relatorios`, `svc_auditoria`, `svc_notificacoes` e `svc_meta` (numeração).
+- **Onde ficam os dados:** o módulo pede ao Pricer, por mensagens; o Pricer grava no banco do claude.ai, um documento por registro, nas coleções `svc_contratos`, `svc_tecnicos`, `svc_visitas`, `svc_relatorios`, `svc_chamados`, `svc_auditoria`, `svc_notificacoes` e `svc_meta` (numeração).
 - **Perfis:**
   - o dono do link é Administrador;
   - as listas **Serviço de campo: Gestor / Coordenador / Supervisor / Técnico** ficam em Configurações → Usuários e permissões → Responsáveis por área;
@@ -131,6 +151,7 @@ O módulo também foi colocado no Pricer publicado no claude.ai, como visualiza�
   - contratos e técnicos: só quem tem acesso de Editor;
   - agenda, visitas, relatórios, auditoria, avisos e numeração: Contribuidor ou acima.
 - **Ligações:** relatório → orçamento e proposta de contrato ganha → contrato funcionam como no servidor.
+- **Chamados:** a equipe abre e acompanha os chamados aqui, com número do Pricer (1000…). Não há link público para o cliente nem e-mail: os dois precisam do servidor.
 - **Limites (por isso é só visualização):**
   - não tem login próprio: cada pessoa entra com a conta do claude.ai;
   - não funciona offline;

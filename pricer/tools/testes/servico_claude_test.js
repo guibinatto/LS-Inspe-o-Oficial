@@ -58,6 +58,17 @@ const FAKE = (perfil) => `(() => { if (window.top !== window) return;
     confere('contrato aparece no módulo depois de recarregar, com valor (administrador)', /Indústria Exemplo/.test(txtC) && /4\.800/.test(txtC));
     const num = await fr.evaluate(async () => (await (await fetch('/api/allocate-number', { method: 'POST', body: JSON.stringify({ tipo: 'atendimento' }) })).json()).numero);
     confere('numeração do atendimento vem do Pricer (700000…)', /^7000\d\d$/.test(num), num);
+    // chamado aberto pela equipe no claude.ai: número do Pricer (1000…), gravado em svc_chamados; sem link público nem e-mail
+    await fr.evaluate(() => [...document.querySelectorAll('nav button')].find((x) => /Chamados/.test(x.innerText)).click()); await p.waitForTimeout(600);
+    confere('chamados no claude.ai avisam que link público e e-mail são do servidor', /não há link público nem e-mail/.test(await fr.evaluate(() => document.body.innerText)));
+    await fr.evaluate(() => [...document.querySelectorAll('button')].find((x) => /Novo chamado/.test(x.innerText)).click()); await p.waitForTimeout(400);
+    await fr.evaluate(() => { const d = document.querySelector('[role="dialog"]'); const sel = d.querySelector('select'); sel.value = sel.options[1].value; sel.dispatchEvent(new Event('change', { bubbles: true }));
+      const ta = d.querySelector('textarea'); const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set; set.call(ta, 'Bomba jockey ligando e desligando sem parar.'); ta.dispatchEvent(new Event('input', { bubbles: true })); });
+    await p.waitForTimeout(200);
+    await fr.evaluate(() => [...document.querySelectorAll('[role="dialog"] button')].find((x) => /Abrir chamado/.test(x.innerText)).click()); await p.waitForTimeout(1500);
+    const chDoc = await p.evaluate(() => [...window.__docs].filter(([k]) => /^svc_chamados\//.test(k)).map(([, v]) => v.d));
+    confere('chamado da equipe gravado em svc_chamados com número do Pricer (1000) e abertura no histórico', chDoc.length === 1 && chDoc[0].numero === '1000' && chDoc[0].contratoId === 1 && (chDoc[0].historico || []).some((h) => h.tipo === 'abertura'), JSON.stringify(chDoc.map((c) => c.numero)));
+    await fr.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))); await p.waitForTimeout(300);
     // relatório → orçamento
     await fr.evaluate(() => window.top.postMessage({ tipo: 'lsf-orcamento', relatorioId: '100' }, '*'));
     await p.waitForFunction(() => !!document.querySelector('textarea[data-sp="descricao"]') && !document.getElementById('app').hidden, null, { timeout: 15000 });
@@ -80,7 +91,7 @@ const FAKE = (perfil) => `(() => { if (window.top !== window) return;
     const subs = async () => p.evaluate(() => [...document.querySelectorAll('#navs_servico [data-gk="svcTab"]')].filter((x) => !x.hidden).map((x) => x.innerText.trim()));
     await p.evaluate(() => { const h = document.querySelector('[data-navgt="servico"]'); if (h.getAttribute('aria-expanded') !== 'true') h.click(); });
     const sAdm = await subs();
-    confere('submenu do Serviço de campo (administrador): 8 telas na ordem do trabalho', sAdm.join('|') === 'Agenda|Visitas técnicas|Atendimentos por técnico|Relatórios|Aprovação de relatórios|Contratos de manutenção|Técnicos|Auditoria do serviço', sAdm.join('|'));
+    confere('submenu do Serviço de campo (administrador): 9 telas na ordem do trabalho', sAdm.join('|') === 'Chamados|Agenda|Visitas técnicas|Atendimentos por técnico|Relatórios|Aprovação de relatórios|Contratos de manutenção|Técnicos|Auditoria do serviço', sAdm.join('|'));
     await p.click('#navs_servico [data-gv="agenda"]'); await p.waitForTimeout(1500); fr = p.frames().find((f) => /servico-claude/.test(f.url()));
     const abaAg = await fr.evaluate(() => (document.querySelector('.lsf-tab[aria-current="page"]') || {}).innerText || '');
     confere('submenu Agenda abre o módulo na Agenda', /Agenda/i.test(abaAg) && await p.evaluate(() => document.querySelector('#navs_servico [data-gv="agenda"]').getAttribute('aria-current') === 'true'), abaAg);

@@ -17,6 +17,8 @@ import { fileURLToPath } from "url";
 import { lerJson, gravadorJson, gravarPendentes } from "./lib/arquivo.js";
 import { criarUsuarios, erro } from "./lib/usuarios.js";
 import { criarBanco } from "./lib/banco.js";
+import { criarEmail } from "./lib/email.js";
+import { criarChamados } from "./lib/chamados.js";
 import { NIVEL_PRICER, NOME_PRICER, PERFIS_SERVICO, CHAVES_SERVICO, nivelPricer, perfilServico, podeServico, podeLerPricer, podeGravarPricer,
   visivel, paraEnvio, juntar } from "./lib/acesso.js";
 
@@ -59,8 +61,8 @@ const guardaLista = (k, arr, agora) => { store[k] = { value: JSON.stringify(arr)
 
 // ---- numeração do serviço (atendimento 700000…, contrato 200000…) ----
 const SEQ_FILE = path.join(DATA_DIR, "seq_counters.json");
-const seqCounters = Object.assign({ atendimento: 699999, contrato: 199999 }, lerJson(SEQ_FILE, {}));
-for (const [k, ini] of [["atendimento", 699999], ["contrato", 199999]]) if (!Number.isSafeInteger(seqCounters[k]) || seqCounters[k] < ini) seqCounters[k] = ini; // conserta contador envenenado
+const seqCounters = Object.assign({ atendimento: 699999, contrato: 199999, chamado: 999 }, lerJson(SEQ_FILE, {}));
+for (const [k, ini] of [["atendimento", 699999], ["contrato", 199999], ["chamado", 999]]) if (!Number.isSafeInteger(seqCounters[k]) || seqCounters[k] < ini) seqCounters[k] = ini; // conserta contador envenenado
 const gravaSeq = gravadorJson(SEQ_FILE, () => seqCounters, 10);
 // o maior número já usado só conta se for um inteiro dentro da faixa daquela numeração (um aparelho não consegue
 // mandar referencia: 1e300 e travar a numeração de todos)
@@ -74,21 +76,31 @@ function realinharContadores() {
 realinharContadores();
 const proximoNumero = (tipo) => { seqCounters[tipo] += 1; gravaSeq(); return String(seqCounters[tipo]); };
 
+// ---- chamados (link público sem login) e e-mail ----
+const email = criarEmail(DATA_DIR);
+const chamados = criarChamados({ dataDir: DATA_DIR, lista, guardaLista, store, proximoNumero, usuarios, email, urlPublica: process.env.URL_PUBLICA });
+
 // ---- arquivos anexados pelo Pricer (equivalente ao "assets" do claude.ai) ----
 const TIPOS_OK = /^(image\/(png|jpe?g|gif|webp|svg\+xml)|application\/pdf|text\/(plain|csv|markdown)|application\/json|application\/vnd\.openxmlformats-officedocument\.[a-z.]+|application\/vnd\.ms-excel|application\/xml|text\/xml|application\/octet-stream)$/;
 
 // ---- backup: copia todos os arquivos de dados para data/backups/<data>/ e guarda os N mais recentes ----
 function fazerBackup(motivo = "agendado") {
   try {
-    usuarios.gravarJa(); banco.gravarJa(); gravaStore.agora(); gravaSeq.agora();
+    usuarios.gravarJa(); banco.gravarJa(); gravaStore.agora(); gravaSeq.agora(); chamados.gravarJa();
     const carimbo = new Date().toISOString().replace(/[:.]/g, "-");
     const dest = path.join(BACKUP_DIR, "backup-" + carimbo); fs.mkdirSync(dest, { recursive: true });
-    for (const f of ["store.json", "pricer-db.json", "usuarios.json", "seq_counters.json", "auditoria-arquivo.jsonl"]) { const o = path.join(DATA_DIR, f); if (fs.existsSync(o)) fs.copyFileSync(o, path.join(dest, f)); }
+    for (const f of ["store.json", "pricer-db.json", "usuarios.json", "seq_counters.json", "auditoria-arquivo.jsonl", "chamados-links.json", "emails.jsonl"]) { const o = path.join(DATA_DIR, f); if (fs.existsSync(o)) fs.copyFileSync(o, path.join(dest, f)); }
     // anexos: só os que ainda não estão no backup anterior (são imutáveis; cada backup fica completo com links físicos quando dá)
     const destA = path.join(dest, "assets"); fs.mkdirSync(destA, { recursive: true });
     const anterior = fs.readdirSync(BACKUP_DIR).filter((f) => f.startsWith("backup-") && f !== path.basename(dest)).sort().pop();
     for (const f of fs.readdirSync(ASSET_DIR)) {
       const o = path.join(ASSET_DIR, f), d = path.join(destA, f), prev = anterior ? path.join(BACKUP_DIR, anterior, "assets", f) : null;
+      try { if (prev && fs.existsSync(prev)) fs.linkSync(prev, d); else fs.copyFileSync(o, d); } catch { try { fs.copyFileSync(o, d); } catch {} }
+    }
+    // fotos dos chamados (também imutáveis)
+    const destF = path.join(dest, "chamados-fotos"); fs.mkdirSync(destF, { recursive: true });
+    for (const f of fs.readdirSync(chamados.FOTO_DIR)) {
+      const o = path.join(chamados.FOTO_DIR, f), d = path.join(destF, f), prev = anterior ? path.join(BACKUP_DIR, anterior, "chamados-fotos", f) : null;
       try { if (prev && fs.existsSync(prev)) fs.linkSync(prev, d); else fs.copyFileSync(o, d); } catch { try { fs.copyFileSync(o, d); } catch {} }
     }
     // só roda a rotação se a cópia nova abre (um banco estragado não empurra para fora as cópias boas)
@@ -132,13 +144,30 @@ function limite(max) {
   };
 }
 setInterval(() => { const a = Date.now(); for (const [k, b] of baldes) if (a - b.ini > 300000) baldes.delete(k); }, 300000).unref();
+// janela mais longa (link público de chamados): no máximo `max` em `ms` por IP, e um teto geral para todos os IPs juntos.
+// Com `soSucesso`, só conta o pedido que deu certo (quem erra o formulário algumas vezes não fica bloqueado).
+const janelas = new Map();
+function limiteJanela(nome, max, ms, maxGeral, soSucesso = false) {
+  return (req, res, next) => {
+    const agora = Date.now(); const chaves = [[nome + "|" + (req.ip || "?"), max], [nome + "|*", maxGeral]];
+    for (const [k, m] of chaves) {
+      const l = (janelas.get(k) || []).filter((t) => agora - t < ms); janelas.set(k, l);
+      if (l.length >= m) return res.status(429).json({ error: "Muitos pedidos seguidos. Tente de novo mais tarde ou ligue para a LS Fire." });
+    }
+    const conta = () => { for (const [k] of chaves) janelas.get(k).push(agora); };
+    if (soSucesso) res.on("finish", () => { if (res.statusCode < 400) conta(); }); else conta();
+    next();
+  };
+}
+setInterval(() => { const a = Date.now(); for (const [k, l] of janelas) if (!l.length || a - l[l.length - 1] > 86400000) janelas.delete(k); }, 3600000).unref();
 
 // sessão pelo cookie
 function lerCookie(req, nome) { const c = req.headers.cookie || ""; for (const p of c.split(";")) { const [k, ...v] = p.trim().split("="); if (k === nome) { try { return decodeURIComponent(v.join("=")); } catch { return ""; } } } return ""; }
 app.use((req, _res, next) => { req.token = lerCookie(req, COOKIE); req.user = usuarios.sessao(req.token); next(); });
 // senha provisória (primeiro acesso ou redefinida pelo administrador): só deixa trocar a senha, ver quem é e sair
-const LIVRE_TROCA = new Set(["/api/me", "/api/senha", "/api/logout", "/api/login", "/api/health", "/login", "/login.html", "/favicon.ico"]);
+const LIVRE_TROCA = new Set(["/api/me", "/api/senha", "/api/logout", "/api/login", "/api/health", "/login", "/login.html", "/favicon.ico", "/chamado", "/chamado/acompanhar"]);
 app.use((req, res, next) => {
+  if (req.path.startsWith("/api/publico/")) return next();
   if (!req.user || !req.user.trocarSenha || LIVRE_TROCA.has(req.path) || /\.(css|js|png|ico|webmanifest)$/.test(req.path) && !req.path.startsWith("/_blob")) return next();
   if (req.path.startsWith("/api/") || req.path.startsWith("/_blob")) return res.status(403).json({ error: "Troque a senha provisória antes de continuar.", trocarSenha: true });
   return res.redirect(302, "/login?troca=1");
@@ -334,7 +363,9 @@ app.post("/api/sync", exigeServico, json, trata(async (req, res) => {
       if (!ch || !CHAVES_SERVICO.includes(ch.key) || ch.action === "delete") continue; // apagar uma chave inteira não é aceito
       let recebidos; try { recebidos = JSON.parse(ch.value); } catch { continue; }
       const meta = (store._meta[ch.key] = store._meta[ch.key] || {});
-      const r = juntar(ch.key, lista(ch.key), recebidos, req.user, meta, { ultimaSinc: typeof lastSync === "string" ? lastSync : null, agora });
+      const antes = lista(ch.key);
+      const r = juntar(ch.key, antes, recebidos, req.user, meta, { ultimaSinc: typeof lastSync === "string" ? lastSync : null, agora, numerar: () => proximoNumero("chamado") });
+      if (ch.key === "chamados" && r.mudou) chamados.aposSincronizar(antes, r.lista, req);
       ignorados += r.ignorados; conflitos += r.conflitos || 0;
       if (r.mudou) {
         let arr = r.lista;
@@ -376,9 +407,11 @@ app.get("/api/svc/resumo", exigeServico, (req, res) => {
   const V = lista("visitas").filter((v) => v && visivel("visitas", v, u) && (tec == null || String(v.tecnicoId) === String(tec)));
   const st = (v) => String(((v.relatorio || {}).aprovacao || {}).status || "").toLowerCase();
   const aberta = (v) => v.status !== "concluida" && st(v) !== "aprovado" && st(v) !== "pendente";
+  const CH = lista("chamados").filter((c) => c && visivel("chamados", c, u));
   res.json({ hoje: V.filter((v) => aberta(v) && v.data === hoje).length, atrasadas: V.filter((v) => aberta(v) && v.data && v.data < hoje).length,
     semana: V.filter((v) => aberta(v) && v.data > hoje && v.data <= em7).length, aprovacao: podeServico(u, "aprovarRelatorios") || tec != null ? V.filter((v) => st(v) === "pendente").length : 0,
-    devolvidos: V.filter((v) => st(v) === "devolvido").length, contratos: lista("contratos").filter((c) => c && visivel("contratos", c, u)).length });
+    devolvidos: V.filter((v) => st(v) === "devolvido").length, contratos: lista("contratos").filter((c) => c && visivel("contratos", c, u)).length,
+    chamados: CH.filter((c) => !["resolvido", "fechado", "cancelado"].includes(c.status)).length, chamadosAtrasados: CH.filter((c) => c.status === "aberto" && !c.respondidoEm && Date.parse(c.prazoResposta) < Date.now()).length });
 });
 // para a tela de usuários (administrador): técnicos e contratos que um usuário pode representar
 app.get("/api/svc/vinculos", exigeAdmin, (_req, res) => res.json({
@@ -397,6 +430,44 @@ app.get("/api/svc/relatorios/:id", exige((u) => nivelPricer(u) >= 2 && podeServi
   res.json({ relatorio: { id: r.id, codigo: r.codigo || r.referencia, tipo: r.tipo, data: r.data || r.dataExecucao || r.criadoEm, cliente: r.cliente || (ct && ct.cliente) || "", endereco: r.endereco || (ct && ct.endereco) || "",
     contato: (ct && ct.contato) || r.contato || "", contratoCodigo: ct ? ct.codigo : "", contratoId: r.contratoId ?? null, tecnico: r.tecnico || r.tecnicoNome || "", naoConformidades: nok.slice(0, 200) } });
 });
+
+// ---------------- chamados ----------------
+// Público (sem login): abrir pelo link geral ou pelo link do contrato, e acompanhar pelo código que vai no e-mail.
+const jsonPublico = express.json({ limit: "30mb" });
+app.get("/api/publico/chamados/contrato", limite(30), (req, res) => {
+  const ct = chamados.contratoDoLink(String(req.query.c || "")); if (!ct) return res.status(404).json({ error: "Link do contrato inválido ou trocado." });
+  res.json({ cliente: ct.cliente || "", endereco: ct.endereco || "", codigo: ct.codigo || "" });
+});
+app.post("/api/publico/chamados", limiteJanela("chamado-tentativa", 30, 15 * 60000, 1000), limiteJanela("chamado", 5, 15 * 60000, 120, true), jsonPublico, trata(async (req, res) => {
+  const { c, link, conf } = chamados.abrirPublico(req.body || {}, req);
+  const r = await Promise.race([conf, new Promise((ok) => setTimeout(() => ok({ enviado: false, motivo: "demorou" }), 8000))]);
+  res.json({ numero: c.numero, link, prazoResposta: c.prazoResposta, emailEnviado: !!(r && r.enviado) });
+}));
+app.get("/api/publico/chamados/:numero", limite(60), (req, res) => {
+  const c = chamados.porCodigo(req.params.numero, String(req.query.t || "")); if (!c) return res.status(404).json({ error: "Chamado não encontrado. Confira o link do e-mail." });
+  res.json({ chamado: chamados.vistaPublica(c) });
+});
+app.post("/api/publico/chamados/:numero/mensagem", limiteJanela("chamado-msg", 20, 60 * 60000, 600), express.json({ limit: "20kb" }), trata(async (req, res) => {
+  const c = chamados.porCodigo(req.params.numero, String((req.body || {}).t || "")); if (!c) throw erro(404, "Chamado não encontrado. Confira o link do e-mail.");
+  res.json({ chamado: chamados.mensagemPublica(c, (req.body || {}).texto) });
+}));
+// equipe
+app.get("/api/svc/chamados/config", exigeServico, (req, res) => res.json({ email: email.ligado, linkGeral: chamados.base(req) + "/chamado", prazoHoras: 24, avisosPara: podeServico(req.user, "gerenciarContratos") ? chamados.emailsEquipe() : undefined }));
+app.post("/api/svc/chamados/link", exige((u) => podeServico(u, "gerenciarContratos"), "Só quem gerencia contratos cria o link do contrato."), express.json({ limit: "10kb" }), trata(async (req, res) => {
+  const id = (req.body || {}).contratoId; const ct = lista("contratos").find((c) => String(c.id) === String(id)); if (!ct) throw erro(404, "Contrato não encontrado (sincronize antes).");
+  res.json({ link: chamados.base(req) + "/chamado?c=" + encodeURIComponent(chamados.linkDoContrato(ct.id, { novo: !!(req.body || {}).novo })) });
+}));
+app.get("/api/svc/chamados/foto/:id", exigeServico, (req, res) => {
+  const f = chamados.foto(req.params.id); if (!f) return res.status(404).end();
+  const c = lista("chamados").find((x) => x.id === f.chamadoId); if (!c || !visivel("chamados", c, req.user)) return res.status(404).end();
+  res.setHeader("Content-Type", f.tipo); res.setHeader("Cache-Control", "private, max-age=86400");
+  res.setHeader("Content-Security-Policy", "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'");
+  res.sendFile(f.arquivo);
+});
+// prazo de resposta: confere a cada 5 minutos (e logo ao subir). CHAMADOS_VERIFICAR_MS só para o teste automático.
+const VERIFICAR_MS = Math.max(200, Number(process.env.CHAMADOS_VERIFICAR_MS || 5 * 60000));
+setTimeout(() => chamados.verificarPrazos(), Math.min(15000, VERIFICAR_MS)).unref();
+setInterval(() => chamados.verificarPrazos(), VERIFICAR_MS).unref();
 
 // ---------------- migração: backup completo do Pricer (claude.ai ou arquivo) → banco do servidor ----------------
 // O backup do Pricer (Configurações → Backup e restauração → Baixar backup completo) traz as coleções (propostas, revisões,
@@ -471,6 +542,7 @@ app.get(["/", "/index.html"], (req, res) => {
   if (/\bgzip\b/.test(String(req.headers["accept-encoding"] || ""))) { res.setHeader("Content-Encoding", "gzip"); return res.send(pc.gz); }
   res.send(pc.html);
 });
+app.get(["/chamado", "/chamado/acompanhar"], (_req, res) => { res.setHeader("Cache-Control", "no-cache"); res.setHeader("Referrer-Policy", "no-referrer"); res.sendFile(path.join(PUBLIC_DIR, "chamado.html")); });
 app.get("/login", (_req, res) => { res.setHeader("Cache-Control", "no-store"); res.sendFile(path.join(PUBLIC_DIR, "login.html")); });
 app.use("/servico", express.static(path.join(PUBLIC_DIR, "servico"), { index: "index.html", maxAge: 0, setHeaders: (res, p) => { if (/sw\.js$|index\.html$|manifest/.test(p)) res.setHeader("Cache-Control", "no-cache"); } }));
 app.get("/servico/*", (req, res, next) => { const f = path.join(PUBLIC_DIR, "servico", "index.html"); fs.existsSync(f) ? res.sendFile(f) : next(); });
@@ -505,4 +577,4 @@ if (process.env.LSF_SEM_LISTEN !== "1") {
     srv.close(() => process.exit(0)); setTimeout(() => process.exit(0), 3000).unref();
   });
 }
-export { usuarios, banco };
+export { usuarios, banco, chamados };

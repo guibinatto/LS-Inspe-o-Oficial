@@ -108,6 +108,24 @@ As áreas responsáveis (Custos, Engenharia, Fiscal…) e os aprovadores de desc
 - **Auditoria e avisos:** cada sincronização de quem não é administrador cria no máximo 300 registros de auditoria e 100 avisos. Os registros de auditoria mais antigos saem da lista ativa (3.000) e vão para `data/auditoria-arquivo.jsonl`, sem se perder.
 - **Numeração:** o maior número já usado só conta se for um inteiro dentro da faixa daquela numeração.
 
+## Chamados (link público, sem login)
+
+Esta é a única parte do sistema que aceita gravação sem login. O que está protegido e como:
+
+- **O que o link público faz:** abre um chamado, mostra o andamento e recebe mensagens, e só isso. Não lê nem grava mais nada.
+- **Abuso:**
+  - no máximo 5 chamados abertos a cada 15 minutos por IP e 120 no total (30 tentativas por IP);
+  - mensagens limitadas por IP e por chamado;
+  - campo escondido contra robôs;
+  - o cabeçalho do app é exigido, então outro site não consegue enviar pelo navegador de quem visita.
+- **Fotos:** só JPG, PNG ou WEBP, conferidos pelo conteúdo e não pelo nome. Até 5 MB cada, no máximo 4. Ficam em `data/chamados-fotos/` e só a equipe (com login) as vê; o cliente logado vê só as do contrato dele.
+- **Acompanhamento:** só abre com o número do chamado mais um código aleatório de 32 caracteres, que vai no e-mail e aparece na tela de quem abriu. Ele não mostra telefone, e-mail nem anotações internas. A página não manda o endereço com o código para outros sites (`Referrer-Policy: no-referrer`).
+- **Link do contrato:** é um código aleatório guardado só no servidor; o aparelho nunca o recebe. Mostra só o nome do cliente e o endereço (sem valores). Só quem gerencia contratos cria o link, e **Gerar link novo** invalida o anterior.
+- **O que vem do aparelho da equipe e o servidor não aceita mudar:** número, origem, texto e fotos da abertura, hora de abertura, prazo, hora da primeira resposta e aviso de prazo. O histórico só recebe registros novos, assinados por quem está logado e com a hora do servidor; o aparelho não escreve em nome do cliente nem apaga registros. O cliente logado não grava chamados e não recebe as anotações internas.
+- **E-mail:** a senha do SMTP fica só no `.env`. O envio não lê arquivos nem endereços da internet (`disableFileAccess`, `disableUrlAccess`). Cada tentativa fica em `data/emails.jsonl`. O `nodemailer` está na versão 10.2.1 (0 alertas no `npm audit` em 28/11/2026).
+
+Os chamados são conferidos em `test/chamados_test.mjs` (67 verificações) e no navegador em `test/chamados_e2e_test.mjs`. Isso não substitui uma revisão externa de segurança, recomendada antes de divulgar o link amplamente.
+
 ## Testes de segurança incluídos
 
 `npm test` (70 verificações) confere, entre outros:
