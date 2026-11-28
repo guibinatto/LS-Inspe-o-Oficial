@@ -1,0 +1,13 @@
+docs/manual/saida/.img/
+tools/testes/libs
+tools/testes/libs/
+tools/testes/*.png
+tools/testes/*.xlsx
+tools/testes/*.pdf
+tools/testes/*.json
+tools/testes/interativa.html
+# capturas que os testes gravam na pasta do app
+/ap_*.png
+/cab_*.png
+/h_*.png
+/p2[0-9]_*.png
