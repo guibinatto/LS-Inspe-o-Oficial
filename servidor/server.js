@@ -200,10 +200,48 @@ app.post("/api/db/query", exigePricer(1), json, trata(async (req, res) => {
 // - aprovações: cada decisão (Diretoria/Financeiro) só pode ser escrita pela própria pessoa (by = quem está logado),
 //   com a hora de agora; ninguém apaga o pedido de aprovação. O administrador pode tudo.
 const MIN = 60 * 1000;
+// Responsáveis por área (Configurações → Usuários e permissões → Responsáveis por área, gravado em meta/acessos):
+// quando há alguém definido em alguma área, cada parte do cadastro só é gravada por quem é daquela área (o administrador
+// grava tudo). A mesma regra que o app mostra, agora conferida aqui. Sem ninguém definido, vale o nível (Editor grava).
+const AREAS_TABELA = {
+  "cadastro": ["custos"], "custos-cfg": ["custos"], "kit-motores-diesel": ["custos", "engenharia"], "kit-bomba": ["custos", "engenharia"],
+  "kit-hidraulica": ["custos", "engenharia"], "kit-valvula-alivio": ["custos", "engenharia"],
+  "estr-rascunho": ["engenharia"], "crit-mobase": ["engenharia"], "regras-cfg": ["engenharia"], "fam-campos": ["engenharia"], "codificacao": ["engenharia"], "montador": ["engenharia"],
+  "fiscal-fam": ["fiscal"], "cen-trib": ["fiscal"], "fci": ["fiscal"], "fci-extracao": ["fiscal"],
+  "politica": ["precificacao"], "equipe-com": ["precificacao"], "parametros": ["custos", "fiscal", "precificacao", "geral"],
+  "spv": ["servicos"],
+  "familias": ["engenharia", "geral"], "sinonimos": ["geral"], "proposta-modelo": ["geral"], "marca": ["geral"], "escopo-proposta": ["geral"], "renomes": ["geral", "engenharia"], "avisos": ["geral"],
+};
+function areasDoCaminho(p) {
+  const seg = p.split("/");
+  if (seg[0] === "cadastro") return ["custos", "engenharia", "geral"];
+  if (seg[0] === "kits") return ["custos", "engenharia"];
+  if (p === "meta/cadastro") return ["custos", "engenharia", "geral"];
+  if (seg[0] === "tabelas") { const t = seg[1] || ""; if (/^item-\d\d$/.test(t)) return ["engenharia"]; return AREAS_TABELA[t] || []; }
+  return null; // não é do cadastro
+}
+function areasDoUsuario(user) {
+  const areas = ((banco.get("meta/acessos").data || {}).areas) || {};
+  const configurado = Object.entries(areas).some(([k, l]) => !/^(ap|svc)_/.test(k) && Array.isArray(l) && l.length);
+  return { configurado, minhas: Object.entries(areas).filter(([k, l]) => !/^(ap|svc)_/.test(k) && Array.isArray(l) && l.includes(user.id)).map(([k]) => k) };
+}
+const NOME_AREA = { custos: "Custos", engenharia: "Engenharia", fiscal: "Fiscal", precificacao: "Precificação", servicos: "Serviços", geral: "Cadastro geral", sistema: "Sistema" };
+function conferirAreas(user, p, antes, depois) {
+  const { configurado, minhas } = areasDoUsuario(user); if (!configurado) return;
+  const seg = p.split("/");
+  // custo real da obra (baixa): só Custos ou Engenharia lançam
+  if (seg[0] === "fechamentos" && JSON.stringify((antes || {}).real || {}) !== JSON.stringify((depois || {}).real || {})) {
+    if (!minhas.some((a) => a === "custos" || a === "engenharia" || a === "sistema")) throw erro(403, "O custo real é lançado por Custos ou Engenharia (responsáveis por área).");
+  }
+  const req = areasDoCaminho(p); if (!req) return;
+  const ok = minhas.includes("sistema") || req.some((a) => minhas.includes(a));
+  if (!ok) throw erro(403, "Esta parte do cadastro é da área " + (req.length ? req.map((a) => NOME_AREA[a] || a).join(" ou ") : "Sistema") + ". Peça a quem é responsável (Configurações → Usuários e permissões → Responsáveis por área).");
+}
 function conferirRegrasPricer(user, p, op, d) {
   if (nivelPricer(user) >= 4) return;
   const seg = p.split("/"); const atual = banco.get(p); const antes = (atual.data || {});
   const depois = op === "delete" ? null : op === "update" ? Object.assign({}, antes, d) : d;
+  conferirAreas(user, p, antes, depois);
   if (seg[0] === "historico") {
     if (!depois) throw erro(403, "O histórico não pode ser apagado.");
     const novos = new Set((Array.isArray(depois.itens) ? depois.itens : []).map((x) => JSON.stringify(x)));
@@ -327,6 +365,20 @@ app.post("/api/svc/contratos", exige((u) => nivelPricer(u) >= 2 && (u.pricer ===
 }));
 app.get("/api/svc/contratos", exige((u) => nivelPricer(u) >= 1 && !!perfilServico(u), "Sem acesso ao serviço."), (req, res) => {
   const uid = String(req.query.propostaUid || ""); res.json({ contratos: lista("contratos").filter((c) => !uid || c.propostaUid === uid).map((c) => paraEnvio("contratos", c, req.user)) });
+});
+// resumo para o painel inicial do Pricer: visitas de hoje, atrasadas, da semana, relatórios para aprovar e contratos.
+// Só números, já filtrados pelo que o perfil enxerga (o técnico vê só as dele). "hoje" vem do aparelho (fuso de quem usa).
+app.get("/api/svc/resumo", exigeServico, (req, res) => {
+  const u = req.user; const q = String(req.query.hoje || "");
+  const hoje = /^\d{4}-\d{2}-\d{2}$/.test(q) ? q : new Date().toISOString().slice(0, 10);
+  const d7 = new Date(hoje + "T12:00:00Z"); d7.setUTCDate(d7.getUTCDate() + 7); const em7 = d7.toISOString().slice(0, 10);
+  const tec = perfilServico(u) === "tecnico" ? u.tecnicoId : null;
+  const V = lista("visitas").filter((v) => v && visivel("visitas", v, u) && (tec == null || String(v.tecnicoId) === String(tec)));
+  const st = (v) => String(((v.relatorio || {}).aprovacao || {}).status || "").toLowerCase();
+  const aberta = (v) => v.status !== "concluida" && st(v) !== "aprovado" && st(v) !== "pendente";
+  res.json({ hoje: V.filter((v) => aberta(v) && v.data === hoje).length, atrasadas: V.filter((v) => aberta(v) && v.data && v.data < hoje).length,
+    semana: V.filter((v) => aberta(v) && v.data > hoje && v.data <= em7).length, aprovacao: podeServico(u, "aprovarRelatorios") || tec != null ? V.filter((v) => st(v) === "pendente").length : 0,
+    devolvidos: V.filter((v) => st(v) === "devolvido").length, contratos: lista("contratos").filter((c) => c && visivel("contratos", c, u)).length });
 });
 // para a tela de usuários (administrador): técnicos e contratos que um usuário pode representar
 app.get("/api/svc/vinculos", exigeAdmin, (_req, res) => res.json({

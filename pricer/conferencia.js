@@ -66,7 +66,7 @@
         return `<tr class="grp"><td colspan="4">${esc(g)} ${er ? `<span class="pill bad">${er} a corrigir</span>` : ''}${av ? ` <span class="pill warn">${av} para conferir</span>` : ''}${!er && !av ? '<span class="pill ok">ok</span>' : ''}</td></tr>` + vis.map((x) => `<tr class="cf-${x.st}"><td style="width:24px">${icon[x.st]}</td><td>${esc(x.oque)}</td><td>${esc(x.formacao)}</td><td class="sub">${esc(x.pdf)}</td></tr>`).join(''); }).join('');
       const okGrupos = grupos.filter((g) => R.linhas.filter((x) => x.grupo === g).every((x) => x.st === 'ok'));
       return `${R.erros ? `<div class="banner bad" style="margin:0 0 8px"><b>${R.erros} ponto(s) a corrigir</b>${R.avisos ? ` e ${R.avisos} para conferir` : ''}. Corrija a proposta e confira de novo o PDF corrigido.</div>` : `<div class="banner ok" style="margin:0 0 8px"><b>Tudo confere com a formação.</b>${R.avisos ? ` ${R.avisos} ponto(s) para dar uma olhada.` : ''} ${conf ? 'PDF salvo nos documentos desta proposta.' : ''}</div>`}
-        ${tabela ? `<div class="tw"><table class="t"><thead><tr><th></th><th>O que</th><th>Na formação</th><th>No PDF</th></tr></thead><tbody>${tabela}</tbody></table></div>` : ''}
+        ${tabela ? `<div class="tw"><table class="t"><thead><tr><th><span class="vh">Ações</span></th><th>O que</th><th>Na formação</th><th>No PDF</th></tr></thead><tbody>${tabela}</tbody></table></div>` : ''}
         <p class="sub" style="margin:6px 0 0">${nOk} ponto(s) conferem${okGrupos.length && !tudo ? ' (' + esc(okGrupos.join(', ')) + ' sem nenhuma pendência)' : ''}. <button class="restore" data-conftudo>${tudo ? 'mostrar só o que precisa de atenção' : 'ver tudo o que foi conferido'}</button></p>`;
     }
 

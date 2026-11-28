@@ -88,4 +88,22 @@ Evolução da REV21 com o mesmo motor de cálculo, sem nenhuma diferença nos va
     - **Salvar sem cliente:** salvar pela primeira vez uma proposta sem cliente pergunta antes ("Salvar assim mesmo como rascunho?"). As gravações automáticas não perguntam.
     - **PDF com campos faltando:** gerar o documento sem cliente, CNPJ, aos cuidados de, condição de pagamento ou prazo pergunta antes e lista o que falta.
     - **Fórmulas:** nenhuma mudou.
+34. Novo Início, tela cheia, arquivo menor e áreas conferidas no servidor (recomendações 3 e 5 da auditoria).
+    - **Início é um painel do app todo:** um cartão por módulo, com números que abrem a lista certa:
+      - Comercial: em aberto, aguardando aprovação, enviadas e ganhas no mês, mais o valor em negociação;
+      - Serviço de campo (para quem tem acesso): visitas de hoje, atrasadas, relatórios para aprovar e contratos;
+      - Gestão e cadastros: esperando por você, pendências, preços vencidos e pedidos de cadastro.
+
+      Também mostra o "Continuar", o "Esperando por você", os botões de nova proposta e as propostas recentes.
+    - **A antiga tela inicial virou "Propostas"** (Comercial › Propostas; no celular, em Mais › Propostas, e a barra de baixo fica com Início, Proposta, Pendências e Cadastros): busca, filtros, lista e os botões de nova proposta, como antes.
+    - **Tela cheia:**
+      - a página usa toda a largura em qualquer tela (antes parava em 1.920 px) e se reorganiza em tablet e celular;
+      - em monitores muito grandes (a partir de 2.200 px) tudo cresce junto, para não ficar com letras miúdas;
+      - no Serviço de campo, as telas de relatório e formulário também ocupam a largura toda.
+    - **Arquivo menor:** o app foi de 9,4 MB para 5,2 MB.
+      - Os itens 02 a 10 da planilha REV21 são cópias do item 01. No arquivo vai só o que muda, e os itens são remontados ao abrir.
+      - O build confere que a planilha remontada é idêntica à original antes de gravar. Se não for, usa a completa.
+      - Para gerar com a planilha completa: `LSP_MODELO_COMPLETO=1 python3 tools/build.py`.
+    - **Responsáveis por área conferidos no servidor:** quando há alguém definido em alguma área (Configurações › Usuários e permissões › Responsáveis por área), cada parte do cadastro só é gravada por quem é daquela área, e o custo real só por Custos ou Engenharia. O administrador grava tudo. Testes em `servidor/test/seguranca_test.mjs`.
+    - **Fórmulas:** nenhuma mudou.
 17. Manual de utilização: `pricer/docs/manual/` (DOCX, PDF, guia rápido, capturas e relatório de cobertura).

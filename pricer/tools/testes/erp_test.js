@@ -21,15 +21,15 @@ const path = require('path');
   await p.reload(); await p.waitForTimeout(1200); confere('tema fechado lembrado', await p.$eval('#navs_engenharia', (x) => x.hidden) && await p.$eval('#navs_comercial', (x) => !x.hidden));
   await p.click('[data-navgt="gestao"]'); await p.evaluate(() => { document.querySelector('[data-navgt="admin"]').click(); }); await p.evaluate(() => document.querySelector('#nav [data-view="config"]').click()); await p.waitForTimeout(400);
   confere('ir para uma tela de tema fechado abre o tema dela', await p.$eval('#navs_admin', (x) => !x.hidden) && await p.$eval('[data-navgt="admin"]', (x) => x.classList.contains('tem-atual')));
-  await p.evaluate(() => document.querySelector('#nav [data-view="inicio"]').click()); await p.waitForTimeout(300);
+  await p.evaluate(() => document.querySelector('#nav [data-view="painel"]').click()); await p.waitForTimeout(300);
   await p.fill('#navQ', 'numer'); await p.waitForTimeout(100);
   const vis = await p.$$eval('#nav [data-view], #nav [data-go]', (x) => x.filter((e) => !e.hidden).map((e) => e.innerText.trim()));
   confere('pesquisa no menu acha "Máscaras e numeração"', vis.length === 1 && /numeração/i.test(vis[0]), vis.join(','));
-  await p.press('#navQ', 'Escape'); confere('Esc limpa a pesquisa', (await p.$$eval('#nav [data-view]', (x) => x.filter((e) => !e.hidden).length)) === 7);
+  await p.press('#navQ', 'Escape'); confere('Esc limpa a pesquisa', (await p.$$eval('#nav [data-view]', (x) => x.filter((e) => !e.hidden).length)) === 8);
   await p.click('#bSideCol'); await p.waitForTimeout(200); await p.hover('#nav [data-view="margens"]'); await p.waitForTimeout(150);
   confere('recolhido: dica com o nome', (await p.$eval('#nav [data-view="margens"]', (x) => getComputedStyle(x, '::after').content)) === '"Margens e indicadores"');
   confere('recolhido: submenus escondidos', await p.$$eval('#nav .navgh', (x) => x.every((e) => e.offsetParent === null))); await p.click('#bSideCol');
-  await p.focus('#nav [data-view="inicio"]'); await p.keyboard.press('ArrowDown'); confere('setas percorrem o menu', await p.evaluate(() => document.activeElement && document.activeElement.dataset.navgt === 'comercial'));
+  await p.focus('#nav [data-view="painel"]'); await p.keyboard.press('ArrowDown'); confere('setas percorrem o menu', await p.evaluate(() => document.activeElement && document.activeElement.dataset.navgt === 'comercial'));
   // 2) Ajuda
   await p.evaluate(() => { const h = document.querySelector('[data-navgt="ajuda"]'); if (h.getAttribute('aria-expanded') !== 'true') h.click(); }); await p.evaluate(() => document.querySelector('[data-go="guia"][data-gv="versao"]').click()); await p.waitForTimeout(300);
   const ver = await p.$eval('#ajuda_versao', (x) => x.innerText).catch(() => '');

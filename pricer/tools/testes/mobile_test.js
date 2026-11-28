@@ -76,7 +76,7 @@ const ok = (c, m) => console.log((c ? '✓ ' : '✕ ') + m);
   await p.click('[data-mobtg]'); await p.waitForTimeout(400);
   await p.click('table.mobcard tbody tr td.mobtit'); await p.waitForTimeout(700); ok(await p.isVisible('.modal .card'), '14 ficha do insumo abre'); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
   // SPV
-  await p.click('.bnav [data-view="inicio"]'); await p.waitForTimeout(400); await p.click('[data-spvnew]'); await p.waitForTimeout(1000);
+  await p.click('.bnav [data-view="painel"]'); await p.waitForTimeout(400); await p.click('[data-spvnew]'); await p.waitForTimeout(1000);
   ok(/SPV/.test(await p.$eval('.ctxh', (x) => x.innerText)) && await larg(), '15 SPV abre sem rolagem lateral');
   // deitado
   await p.setViewportSize({ width: 844, height: 390 }); await p.waitForTimeout(600); ok(await larg(), '16 celular deitado (844×390) sem rolagem lateral');

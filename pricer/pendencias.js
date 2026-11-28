@@ -91,7 +91,7 @@
         <td>${pill(CRIT, p.criticidade)}<br>${pill(STATUS, p.status)}</td>
         <td><button class="btn sm" data-pnabre="${esc(p.id)}">Abrir</button>${comProposta && p.propId ? ` <button class="restore" data-pnprop="${esc(p.propId)}">proposta</button>` : ''}</td></tr>`).join('');
     }
-    const cab = '<thead><tr><th>Código</th><th>Pendência</th><th>Departamento · responsável</th><th>Prazo</th><th>Criticidade · situação</th><th></th></tr></thead>';
+    const cab = '<thead><tr><th>Código</th><th>Pendência</th><th>Departamento · responsável</th><th>Prazo</th><th>Criticidade · situação</th><th><span class="vh">Ações</span></th></tr></thead>';
     function filtrar(L, f) {
       const q = String(f.q || '').toLowerCase();
       return L.filter((p) => (f.st === 'todas' || (f.st === 'abertas' && aberta(p)) || (f.st === 'vencidas' && vencida(p)) || (f.st === 'fechadas' && !aberta(p)))

@@ -150,6 +150,27 @@ try {
   const rc = val(await sync(cli, {}), "relatorios").map((x) => x.id);
   confere("cliente vê só o relatório aprovado", rc.length === 1 && rc[0] === 7002, JSON.stringify(rc));
 
+  // 11b) responsáveis por área conferidos no servidor
+  const uEdA = await cria({ login: "custosa", nome: "Custos A", pricer: "editor", servico: "nenhum" });
+  await cria({ login: "editorb", nome: "Editor B", pricer: "editor", servico: "nenhum" });
+  const edA = await entra("custosa"), edB = await entra("editorb");
+  confere("sem áreas definidas, Editor grava o cadastro", (await edB.post("/api/db/set", { path: "cadastro/f01", data: { itens: { x: { produto: "A" } } } })).status === 200);
+  confere("administrador define a área Custos", (await adm.post("/api/db/set", { path: "meta/acessos", data: { areas: { custos: [uEdA.id] } } })).status === 200);
+  confere("com áreas definidas, Editor fora de Custos não grava insumos", (await edB.post("/api/db/set", { path: "cadastro/f01", data: { itens: { x: { produto: "B" } } } })).status === 403);
+  confere("quem é de Custos grava insumos", (await edA.post("/api/db/set", { path: "cadastro/f01", data: { itens: { x: { produto: "C" } } } })).status === 200);
+  confere("quem é de Custos não grava a tabela fiscal", (await edA.post("/api/db/set", { path: "tabelas/fiscal-fam", data: { sheet: "FISCAL_FAM", cells: {} } })).status === 403);
+  confere("tabela sem área conhecida fica só para Sistema", (await edA.post("/api/db/set", { path: "tabelas/qualquer-coisa", data: { sheet: "X", cells: {} } })).status === 403);
+  confere("administrador grava qualquer área", (await adm.post("/api/db/set", { path: "tabelas/fiscal-fam", data: { sheet: "FISCAL_FAM", cells: {} } })).status === 200);
+  await com.post("/api/db/set", { path: "fechamentos/p9", data: { propId: "p9", real: {} } });
+  confere("Comercial não lança custo real", (await com.post("/api/db/set", { path: "fechamentos/p9", data: { propId: "p9", real: { linha1: 100 } } })).status === 403);
+  confere("Comercial ainda grava o resto do fechamento", (await com.post("/api/db/set", { path: "fechamentos/p9", data: { propId: "p9", real: {}, obs: "pedido 123" } })).status === 200);
+  confere("Custos lança custo real", (await edA.post("/api/db/set", { path: "fechamentos/p9", data: { propId: "p9", real: { linha1: 100 }, obs: "pedido 123" } })).status === 200);
+
+  // 11c) resumo do serviço para o painel inicial
+  r = await ges.get("/api/svc/resumo?hoje=2026-12-01");
+  confere("resumo do serviço responde com números", r.status === 200 && typeof r.j.atrasadas === "number" && typeof r.j.contratos === "number", JSON.stringify(r.j));
+  confere("resumo do serviço: só para quem tem serviço", (await com.get("/api/svc/resumo")).status === 403);
+
   // 12) desligar grava o que estava na fila
   await adm.post("/api/db/set", { path: "propostas/fila", data: { a: 1 } });
   await parar(A);

@@ -237,7 +237,7 @@ details>summary{transition:color .15s ease}
 .btn .ico+span,.btn .ico+.tl{margin-left:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 
-main{width:100%;max-width:1920px;margin:0;padding-inline:16px;padding-block:18px 60px}
+main{width:100%;max-width:none;margin:0;padding-inline:16px;padding-block:18px 60px}
 @media (min-width:1024px){main{padding-inline:32px;padding-block:28px 60px}}
 h1,h2,h3{font-family:var(--f-cond);text-wrap:balance;margin:0}
 h1{font-size:28px;font-weight:700}
@@ -555,6 +555,25 @@ tr.click:hover td{background:var(--or-soft)}
 .navmais:hover,.navmais:focus-visible{color:var(--bar-ink);background:rgba(255,255,255,.06)}
 body.side-mini .navmais{display:none}
 .trilha{font:700 12.5px/1.2 var(--f-cond);letter-spacing:.1em;text-transform:uppercase;color:var(--or-ink);margin:0 0 2px}
+.vh{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+/* painel inicial: um cartão por módulo, com números clicáveis; ocupa a largura toda e se reorganiza por tamanho de tela */
+.ptiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+.ptile{display:flex;flex-direction:column;gap:12px;min-width:0}
+.ptile h2{display:flex;align-items:center;gap:8px}.ptile h2 .ico{width:18px;height:18px}
+.pnums{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.pnum{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;cursor:pointer;color:var(--ink);font:inherit;min-width:0}
+.pnum:hover,.pnum:focus-visible{border-color:var(--or)}
+.pnum b{font:700 26px/1.1 var(--f-cond);font-variant-numeric:tabular-nums}
+.pnum span{font-size:12.5px;line-height:1.25;color:var(--ink3)}
+.pnum.warn b{color:var(--warn)}.pnum.bad b{color:var(--bad)}.pnum.ok b{color:var(--ok)}
+.plinks{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:auto}
+.painel .hsearch .btn{width:100%;justify-content:flex-start;padding:12px 14px;font-size:15px;box-shadow:var(--shadow)}
+.painel .hsearch .btn small{margin-left:auto}
+.painel section.card h2 .restore{margin-left:auto;font-family:var(--f-body);text-transform:none;letter-spacing:0}
+/* telas muito largas (monitores grandes): tudo cresce junto, para a página continuar ocupando a tela sem letras minúsculas */
+@media (min-width:2200px){html{zoom:1.15}}
+@media (min-width:2700px){html{zoom:1.35}}
+@media (min-width:3300px){html{zoom:1.6}}
 .contcard.rasclist{align-items:flex-start}.contcard.rasclist ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}.contcard.rasclist li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
 .split2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px 28px}
 @media (max-width:900px){.split2{grid-template-columns:1fr}}
@@ -938,14 +957,14 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   </div>
   <nav class="nav" id="nav" aria-label="Seções">
     <div class="navq"><input id="navQ" type="search" placeholder="Pesquisar no menu" aria-label="Pesquisar no menu" autocomplete="off"></div>
-    <button data-view="inicio" data-ico="house" title="Página inicial: resumo, propostas recentes, pendências e ações rápidas"><span class="nl">Início</span></button>
+    <button data-view="painel" data-ico="house" title="Página inicial: resumo do comercial, do serviço, das pendências e dos cadastros"><span class="nl">Início</span></button>
     <div class="navg" data-navg="comercial">
       <button type="button" class="navgh" data-navgt="comercial" data-ico="file-text" aria-expanded="false" aria-controls="navs_comercial"><span class="nl">Comercial</span></button>
       <div class="navsub" id="navs_comercial" role="group" aria-label="Comercial" hidden>
       <button data-view="proposta" data-ico="file-text" title="Proposta aberta"><span class="nl">Proposta aberta</span></button>
       <button type="button" data-go="inicio" data-gk="homeDiv" data-gv="SEQ" data-ico="flame" class="sec"><span class="nl">Propostas SEQ</span></button>
       <button type="button" data-go="inicio" data-gk="homeDiv" data-gv="SPV" data-ico="wrench" class="sec"><span class="nl">Propostas SPV</span></button>
-      <button type="button" data-go="inicio" data-gk="homeDiv" data-gv="todas" data-ico="list"><span class="nl">Todas as propostas</span></button>
+      <button data-view="inicio" data-ico="list" title="Lista de propostas: buscar, filtrar e começar uma nova"><span class="nl">Propostas</span></button>
       <button type="button" data-go="inicio" data-gk="homeDiv" data-gv="aberto" data-ico="file-pen" class="sec"><span class="nl">Rascunhos (em aberto)</span></button>
       <button type="button" data-go="inicio" data-gk="homeDiv" data-gv="aprovacao" data-ico="hourglass"><span class="nl">Aguardando aprovação</span></button>
       <button type="button" data-go="inicio" data-gk="homeDiv" data-gv="enviada" data-ico="send" class="sec"><span class="nl">Enviadas</span></button>
@@ -1073,8 +1092,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <main id="app"><div class="loading">Carregando a planilha…</div></main>
 <div id="svcHost" hidden></div>
 <nav class="bnav" id="bnav" aria-label="Navegação principal">
-  <button data-view="inicio" data-ico="house"><span>Início</span></button>
-  <button data-view="proposta" data-ico="file-text"><span>Propostas</span></button>
+  <button data-view="painel" data-ico="house"><span>Início</span></button>
+  <button data-view="proposta" data-ico="file-text"><span>Proposta</span></button>
   <button data-view="pendencias" data-ico="clipboard-list"><span>Pendências</span></button>
   <button data-view="cadastro" data-ico="database"><span>Cadastros</span></button>
   <button data-bmais data-ico="menu" aria-haspopup="true"><span>Mais</span></button>

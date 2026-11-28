@@ -151,7 +151,7 @@ Funções: teste semanal automático (pré-aviso de 10 s, operação de 10 a 30 
         ${conj}
         <div class="docbar"><button class="btn sm" data-fxadd>+ Outro conjunto (outra bomba com outra configuração)</button></div>
         <section class="card"><h2>Instalação, treinamento e suporte <span class="sub">custo ${brl(r.custoSv)}</span></h2>
-          <div class="tw"><table class="t reg"><thead><tr><th>Equipe LS Fire (instalação e comissionamento)</th><th>Diária (R$)</th><th>Dias</th><th>Total</th><th></th></tr></thead><tbody>${eq || '<tr><td colspan="5" class="sub">Sem equipe própria na instalação.</td></tr>'}</tbody></table></div>
+          <div class="tw"><table class="t reg"><thead><tr><th>Equipe LS Fire (instalação e comissionamento)</th><th>Diária (R$)</th><th>Dias</th><th>Total</th><th><span class="vh">Ações</span></th></tr></thead><tbody>${eq || '<tr><td colspan="5" class="sub">Sem equipe própria na instalação.</td></tr>'}</tbody></table></div>
           <div class="docbar" style="margin-top:8px"><button class="btn sm" data-fxeqadd>+ Técnico</button></div>
           <div class="fields" style="margin-top:12px">${fld('Deslocamento e estadia da equipe (R$)', inp('inst_desl', f.inst_desl))}${fld('Materiais de instalação por conjunto (R$)', inp('mat_inst', f.mat_inst ?? c.mat_inst, 'num', { ph: 'cabos blindados, eletrodutos' }))}
             ${fld('Suporte MECON em campo (horas)', inp('suporte_h', f.suporte_h))}${fld('Despesas do suporte MECON (EUR)', inp('suporte_desp', f.suporte_desp))}</div>

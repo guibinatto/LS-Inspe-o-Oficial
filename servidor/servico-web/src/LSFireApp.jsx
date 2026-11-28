@@ -6004,7 +6004,7 @@ function StepNFPA({ groups, setGroups, freqs, equip, setEquip }) {
   const freqsArr = freqs || [];
 
   return (
-    <div className="max-w-5xl mx-auto space-y-4">
+    <div className="w-full space-y-4">
       <div className="flex items-center gap-3 mb-2 flex-wrap">
         <h2 className="text-xl font-black" style={{ color: C.gray }}>Checklist NFPA 25</h2>
         {freqsArr.map(f => (
@@ -6091,7 +6091,7 @@ function StepStartupDados({ startup, setStartup, soEquipamentos = false, tecnico
   const equipamentos = startup.equipamentos || [];
 
   return (
-    <div className="max-w-5xl mx-auto space-y-5">
+    <div className="w-full space-y-5">
       <div>
         <h2 className="text-xl font-black" style={{ color: C.gray }}>{soEquipamentos ? "Equipamentos para Teste de Performance" : "Dados do Start-up e Comissionamento"}</h2>
         <p className="text-xs mt-1" style={{ color: C.grayMid }}>{soEquipamentos ? "Cadastre os conjuntos (diesel/elétrica) que terão ensaio de performance. A aba Teste de Performance será preenchida a partir desta lista." : "Campos baseados no formulário RQ 48 usado pela LS Fire."}</p>
@@ -6178,7 +6178,7 @@ function StepStartupChecklist({ startup, setStartup }) {
   }));
 
   return (
-    <div className="max-w-5xl mx-auto space-y-4">
+    <div className="w-full space-y-4">
       <div>
         <h2 className="text-xl font-black" style={{ color: C.gray }}>Checklist RQ 48</h2>
         <p className="text-xs mt-1" style={{ color: C.grayMid }}>Marque OK, NÃO OK ou N/A e registre evidências por item quando necessário.</p>
@@ -6251,7 +6251,7 @@ function StepStartupTestes({ startup, setStartup }) {
   }));
 
   return (
-    <div className="max-w-6xl mx-auto space-y-5">
+    <div className="w-full space-y-5">
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
           <h2 className="text-xl font-black" style={{ color: C.gray }}>Testes de Performance e Curva NFPA 20</h2>
@@ -6429,7 +6429,7 @@ function StepCasas({ casas, setCasas, tipo }) {
               : null;
 
   return (
-    <div className="max-w-5xl mx-auto">
+    <div className="w-full">
       <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
         <h2 className="text-xl font-black" style={{ color: C.gray }}>Casas de bombas</h2>
         <button onClick={addCasa} className="px-3 py-1.5 rounded-lg text-xs font-bold text-white flex items-center gap-1" style={{ background: C.orangeFill }}>
@@ -6657,7 +6657,7 @@ function StepDeslocamento({ deslocs, setDeslocs }) {
   const totalKm = deslocs.reduce((acc, d) => acc + Math.max(0, (parseInt(d.kmFim) || 0) - (parseInt(d.kmIni) || 0)), 0);
 
   return (
-    <div className="max-w-5xl mx-auto">
+    <div className="w-full">
       <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
         <h2 className="text-xl font-black" style={{ color: C.gray }}>Deslocamento</h2>
         <div className="flex items-center gap-3 flex-wrap">

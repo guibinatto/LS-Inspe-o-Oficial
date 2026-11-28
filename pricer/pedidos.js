@@ -164,7 +164,7 @@
       return `<div class="stack"><section class="card"><h2>Pedidos de cadastro <span class="sub">${abertos().length} em aberto</span></h2>
         <p class="sub" style="margin:0 0 10px">Pedidos feitos de dentro das propostas, onde falta insumo ou preço. ${ed ? 'Ao cadastrar, o insumo entra com o preço e a proposta de quem pediu passa a enxergá-lo.' : 'Quem cadastra é a área de Custos.'}</p>
         <div class="sheetbar"><select id="pdSt" aria-label="Situação">${[['aberto', 'Em aberto'], ['andamento', 'Cadastrados, aguardando validação ou preço'], ['atendido', 'Liberados'], ['recusado', 'Recusados'], ['todos', 'Todos']].map(([k, l]) => `<option value="${k}"${f === k ? ' selected' : ''}>${l}</option>`).join('')}</select><button class="btn sm" data-pedir>+ Novo pedido</button></div>
-        <div class="tw" style="margin-top:10px"><table class="t"><thead><tr><th>Data / quem</th><th>Insumo</th><th>Situação</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="4" class="sub">Nenhum pedido.</td></tr>'}</tbody></table></div></section></div>`;
+        <div class="tw" style="margin-top:10px"><table class="t"><thead><tr><th>Data / quem</th><th>Insumo</th><th>Situação</th><th><span class="vh">Ações</span></th></tr></thead><tbody>${rows || '<tr><td colspan="4" class="sub">Nenhum pedido.</td></tr>'}</tbody></table></div></section></div>`;
     }
     // cartão da página inicial: pedidos de quem está usando
     function cardHome() {
