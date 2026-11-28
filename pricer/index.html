@@ -893,8 +893,10 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   .flowbar{gap:8px}
   .docbar{gap:8px}
   .vz-tip{max-width:calc(100vw - 24px)}
-  /* nada passa da largura: selos, botões e códigos quebram a linha no celular */
-  .pill,.chks .chk,.code,.hbtns .btn,.alerts li b,.btn,.chip,.seg label,.tchip,.divh,.pchip{white-space:normal;overflow-wrap:anywhere;max-width:100%}
+  /* nada passa da largura: selos, botões e códigos quebram a linha no celular, mas entre palavras. "anywhere" deixava a
+     coluna da tabela espremer o botão até uma letra por linha ("Co/nf/eri/r"); "break-word" só corta a palavra que
+     sozinha não cabe na tela */
+  .pill,.chks .chk,.code,.hbtns .btn,.alerts li b,.btn,.chip,.seg label,.tchip,.divh,.pchip{white-space:normal;overflow-wrap:break-word;max-width:100%}
   .btn{text-align:center}
   .actions .btn,.bnav button,.ptab,.cfgstep,.msitem{white-space:nowrap;overflow-wrap:normal;flex:0 0 auto}
   .doc-name{flex:1 1 auto;min-width:0}

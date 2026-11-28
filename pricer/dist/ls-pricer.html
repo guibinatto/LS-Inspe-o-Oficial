@@ -898,8 +898,10 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   .flowbar{gap:8px}
   .docbar{gap:8px}
   .vz-tip{max-width:calc(100vw - 24px)}
-  /* nada passa da largura: selos, botões e códigos quebram a linha no celular */
-  .pill,.chks .chk,.code,.hbtns .btn,.alerts li b,.btn,.chip,.seg label,.tchip,.divh,.pchip{white-space:normal;overflow-wrap:anywhere;max-width:100%}
+  /* nada passa da largura: selos, botões e códigos quebram a linha no celular, mas entre palavras. "anywhere" deixava a
+     coluna da tabela espremer o botão até uma letra por linha ("Co/nf/eri/r"); "break-word" só corta a palavra que
+     sozinha não cabe na tela */
+  .pill,.chks .chk,.code,.hbtns .btn,.alerts li b,.btn,.chip,.seg label,.tchip,.divh,.pchip{white-space:normal;overflow-wrap:break-word;max-width:100%}
   .btn{text-align:center}
   .actions .btn,.bnav button,.ptab,.cfgstep,.msitem{white-space:nowrap;overflow-wrap:normal;flex:0 0 auto}
   .doc-name{flex:1 1 auto;min-width:0}
@@ -14354,7 +14356,7 @@ window.PRICER_ESCOPO_PADRAO = {
         <div><kbd>↑</kbd> <kbd>↓</kbd> <kbd>Home</kbd> <kbd>End</kbd></div><div>Percorrer o menu lateral e os resultados da busca</div>
         <div><kbd>Enter</kbd></div><div>Abrir o item escolhido no menu ou na busca; num campo da planilha, gravar e sair do campo</div></div></section>
       <section class="card" id="ajuda_versao"><h2>Informações da versão</h2><div class="kv pcro">
-        <div>Aplicativo</div><div>LS Pricer REV22</div><div>Gerado em</div><div>28/11/2026 19:02 · commit cbd9121</div>
+        <div>Aplicativo</div><div>LS Pricer REV22</div><div>Gerado em</div><div>28/11/2026 19:21 · commit b1d3055</div>
         <div>Dados</div><div>${REG.mode === 'shared' ? 'banco compartilhado da equipe (claude.ai)' : 'neste navegador (arquivo aberto localmente; sem login nem permissões por pessoa)'}</div>
         <div>Motor de cálculo</div><div>planilha REV21 (fórmulas e células preservadas; regressão com 0 diferença)</div>
         <div>Documentação</div><div><code>pricer/docs/REV22/</code> (relatórios) e <code>pricer/docs/manual/</code> (manual de utilização)</div></div></section></div>`;
