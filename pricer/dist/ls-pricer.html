@@ -5,8 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>LS Pricer</title>
 <meta name="description" content="Formação de preço LS Fire: equipamentos (SEQ), serviços e pós-venda (SPV), documentos de fornecedores e cadastros.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 :root{
   --or:#E8570A; --or-fill:#C94A06; --or-fill-h:#A93E05; --or-ink:#B8440A; --or-soft:#FFF1E8; --or-line:#F6C9AE;
@@ -957,6 +955,84 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 </head>
 <body>
 
+<style id="visual-ls">
+/* ===================================================================================================================
+   Visual corporativo LS Fire (nov/2026): sistema de empresa, não "app de IA".
+   - Arial (padrão da marca), títulos em caixa normal, sem letras espaçadas nem fonte condensada;
+   - cinzas neutros (marca: #404040), laranja só no que pede ação ou atenção;
+   - cantos retos (3–4 px), sem sombra, sem cartão dentro de cartão, sem selo colorido em tudo;
+   - ícone só onde ajuda a achar (menu lateral e botões), não em cada aba e título.
+   Fica por último: vale sobre as regras de antes sem mudar o layout (largura, grade, celular).
+   ================================================================================================================ */
+:root{
+  --f-body:Arial,Helvetica,sans-serif; --f-cond:Arial,Helvetica,sans-serif;
+  --bg:#F2F2F2; --card:#FFFFFF; --line:#DADADA; --line2:#C4C4C4; --ink:#1E1E1E; --ink2:#404040; --ink3:#5E5E5E;
+  --th-bg:#ECECEC; --row-h:#F7F7F7; --bar:#2E2E2E; --bar-ink:#F2F2F2; --bar-dim:#C2C2C2; --entry-line:#BDBDBD;
+  --or-soft:#FFF2EA; --or-line:#F2C3A6; --shadow:none;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#151515; --card:#1D1D1D; --line:#333333; --line2:#474747; --ink:#ECECEC; --ink2:#C6C6C6; --ink3:#A3A3A3;
+  --th-bg:#262626; --row-h:#222222; --bar:#0F0F0F; --bar-ink:#EEEEEE; --bar-dim:#B5B5B5; --entry-line:#4A4A4A; --or-soft:#33231A; --or-line:#5C3A24;
+}}
+:root[data-theme="dark"]{
+  --bg:#151515; --card:#1D1D1D; --line:#333333; --line2:#474747; --ink:#ECECEC; --ink2:#C6C6C6; --ink3:#A3A3A3;
+  --th-bg:#262626; --row-h:#222222; --bar:#0F0F0F; --bar-ink:#EEEEEE; --bar-dim:#B5B5B5; --entry-line:#4A4A4A; --or-soft:#33231A; --or-line:#5C3A24;
+}
+body{font-family:var(--f-body)}
+/* títulos: caixa normal, cor de texto (não laranja) */
+h1{font-size:24px;font-weight:700;letter-spacing:0}
+h1,h2,h3{font-family:var(--f-body)}
+h2{font-size:16px;letter-spacing:0;text-transform:none;color:var(--ink)}
+.card > h2 .sub,details.card > summary .sub{font-size:13px;color:var(--ink3)}
+details.card > summary{text-transform:none;letter-spacing:0;font-size:16px;color:var(--ink)}
+.memo .h,.guide .gh,.trilha,.divh,.set h3,.resh,.sep-or,.gbgh,.step b,.t.comp tr.grp td{text-transform:none;letter-spacing:0}
+.memo .h,.guide .gh,.trilha{color:var(--ink);font-size:14px}
+.kpi span,.sumbar span:not(.pill),.itotal span,.ifacts dt,.ctx-kpis .k span{text-transform:none;letter-spacing:0;font-size:12px}
+/* menu lateral, abas e etapas: texto normal */
+.nav button{font-family:var(--f-body);text-transform:none;letter-spacing:0;font-size:14px;font-weight:700;border-radius:4px}
+.nav .navsub button{font-weight:400}
+.side-col{font-family:var(--f-body);text-transform:none;letter-spacing:0;border-radius:4px}
+.brand{font-family:var(--f-body);font-size:18px}
+.brand .bt{color:var(--bar-ink)}
+.brand small{letter-spacing:0;text-transform:none}
+.ptab,.subtabs button,.areatabs button,.temabar button,.temabar .areatabs button,.temabar .subtabs button{font-family:var(--f-body);text-transform:none;letter-spacing:0;font-size:14px;font-weight:600}
+.t th{background:var(--th-bg);color:var(--ink2);font-family:var(--f-body);text-transform:none;letter-spacing:0;font-size:12.5px;font-weight:700;border-bottom:1px solid var(--line2)}
+@media (max-width:767px){body:not(.tab-completa) table.mobcard tbody td::before{text-transform:none;letter-spacing:0}}
+/* ícones: fora das abas, etapas e títulos (no menu lateral e nos botões continuam) */
+.ptab .ico,.subtabs .ico,.areatabs .ico,.temabar .ico,h2 > .ico,h2 > [data-ico],.ptile h2 .ico{display:none}
+@media (min-width:1024px){body:not(.side-mini) .nav .navsub .ico{display:none}}
+/* cartões e controles: cantos retos, sem sombra */
+.card{border-radius:4px;box-shadow:none}
+.btn{border-radius:3px;box-shadow:none}
+.f input,.f select,.f textarea,.cellin,.modal input,.modal select,.modal textarea,.t td.in input,.t td.in select,.t td select,input[type=search],.hsearch input,select,textarea{border-radius:3px}
+.hsearch input,.painel .hsearch .btn{box-shadow:none;border-radius:3px}
+.modal .card,.modal > div{border-radius:4px}
+.pill,.chip,.pchip,.seg label{border-radius:3px}
+/* divisão SEQ/SPV: etiqueta discreta, sem fundo colorido */
+.start .tag,.divb{font-family:var(--f-body);letter-spacing:0;font-size:11px;font-weight:700;border-radius:2px;background:transparent;color:var(--or-ink);border:1px solid var(--or-line);padding:0 5px}
+.start.spv .tag,.divb.spv{background:transparent;color:var(--ink2);border-color:var(--line2)}
+header.top .divb{color:#FF9A62;border-color:#8A5434}header.top .divb.spv{color:var(--bar-ink);border-color:#6A6A6A}
+/* "Continuar": linha simples com marca laranja à esquerda, sem caixa tracejada */
+.contcard{border:1px solid var(--line);border-left:3px solid var(--or);background:var(--card);border-radius:3px}
+/* nova proposta: lista à esquerda, sem cartão centralizado com borda grossa */
+.start{text-align:left;align-items:start;justify-items:start;border-radius:4px;box-shadow:none;border-left-width:1px}
+.start .tag{justify-self:start}
+.start b{font-family:var(--f-body);font-size:16px;letter-spacing:0}
+.tchips{justify-content:flex-start}
+.tchip{border-radius:3px;background:var(--card);justify-items:start;text-align:left;height:auto;min-height:52px}
+.tchip small{letter-spacing:0}
+.tchip b{font-size:14px}
+.start::before{display:none}
+.start{padding:14px 16px}
+/* painel: números em linha, sem caixinhas coloridas */
+/* grade de números com linhas finas entre eles (a cor da linha aparece no vão de 1 px) */
+.pnums{gap:1px;background:var(--line);border:1px solid var(--line);border-radius:3px;overflow:hidden}
+.pnum{background:var(--card);border:0;border-radius:0;padding:10px 12px}
+.pendbar{border-radius:3px}
+.pnum:hover,.pnum:focus-visible{background:var(--row-h)}
+.pnum b{font:700 22px/1.1 var(--f-body)}
+.nbadge{border-radius:9px}
+</style>
 
 <a class="skip" href="#app">Pular para o conteúdo</a>
 <div class="shell" id="shell">
@@ -3542,16 +3618,16 @@ Números em JSON (ponto decimal, sem separador de milhar). Não invente: deixe n
     function blocoContinuar() { return `
         ${(() => { const L = ctx.outrosRascunhos ? ctx.outrosRascunhos() : []; return L.length ? `<div class="contcard rasclist"><div><b>Alterações não salvas em ${L.length === 1 ? 'outra proposta' : L.length + ' outras propostas'}</b><div class="sub">Ficaram guardadas neste navegador (outra aba, ou outra proposta aberta antes de salvar).</div>
           <ul>${L.slice(0, 6).map((x) => `<li><span class="divb ${x.div.toLowerCase()}">${x.div}</span> <b>${esc(x.label)}</b> <small class="sub">alterada em ${x.em ? new Date(x.em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—'}</small> <button class="btn sm" data-rascabrir="${esc(x.uid)}">Abrir</button> <button class="restore" data-rascdesc="${esc(x.uid)}">descartar</button></li>`).join('')}</ul></div></div>` : ''; })()}
-        ${(() => { const c = ctx.current && ctx.current(); return c ? `<div class="contcard"><div><span class="divb ${c.div.toLowerCase()}">${c.div}</span> <b>Continuar: ${esc(c.label)}</b>${typeof c.total === 'number' && c.total ? ` <span class="sub">· ${brl(c.total)}</span>` : ''}</div><button class="btn sm pri" data-view="proposta">Continuar editando →</button></div>` : ''; })()}
+        ${(() => { const c = ctx.current && ctx.current(); return c ? `<div class="contcard"><div><span class="divb ${c.div.toLowerCase()}">${c.div}</span> <b>Continuar: ${esc(c.label)}</b>${typeof c.total === 'number' && c.total ? ` <span class="sub">· ${brl(c.total)}</span>` : ''}</div><button class="btn sm pri" data-view="proposta">Continuar editando</button></div>` : ''; })()}
 `; }
     function blocoComecar() { const tipos = spvTipos().map((t) => `<button class="tchip" data-spvnew="${t.abrev}" title="${esc(t.desc)}"><b>${esc((TIPO_INI[t.abrev] || {}).titulo || t.nome)}</b><small>${esc(t.abrev)}</small></button>`).join('');
       return `
         <div class="starts">
-          <div class="start seq"><span class="tag">SEQ</span><b>Soluções e equipamentos</b><small>Escolha o que vai formar</small><div class="tchips">
+          <div class="start seq"><span class="tag">SEQ</span><b>Soluções e equipamentos</b><div class="tchips">
             ${(ctx.famsHome ? ctx.famsHome() : []).map((f) => { const [sg, ...rest] = f.lb.split(' · '); return `<button class="tchip" data-seqfam="${esc(f.fam)}" title="${esc(f.titulo || f.lb)}"><b>${esc(rest.join(' · ') || f.lb)}</b><small>${esc(rest.length ? sg : '')}</small></button>`; }).join('')}
             <button class="tchip" data-seqnew><b>Em branco</b><small>escolher depois</small></button>
             <button class="tchip" data-factsnew title="Fully Automatic Churn Testing System — MECON, FM 1330"><b>FACTS</b><small>FAC</small></button></div></div>
-          <div class="start spv"><span class="tag">SPV</span><b>Serviços e pós-venda</b><small>Escolha o tipo para começar</small><div class="tchips">${tipos}</div></div>
+          <div class="start spv"><span class="tag">SPV</span><b>Serviços e pós-venda</b><div class="tchips">${tipos}</div></div>
         </div>
 `; }
     function vHome() {
@@ -14356,7 +14432,7 @@ window.PRICER_ESCOPO_PADRAO = {
         <div><kbd>↑</kbd> <kbd>↓</kbd> <kbd>Home</kbd> <kbd>End</kbd></div><div>Percorrer o menu lateral e os resultados da busca</div>
         <div><kbd>Enter</kbd></div><div>Abrir o item escolhido no menu ou na busca; num campo da planilha, gravar e sair do campo</div></div></section>
       <section class="card" id="ajuda_versao"><h2>Informações da versão</h2><div class="kv pcro">
-        <div>Aplicativo</div><div>LS Pricer REV22</div><div>Gerado em</div><div>28/11/2026 19:21 · commit b1d3055</div>
+        <div>Aplicativo</div><div>LS Pricer REV22</div><div>Gerado em</div><div>29/11/2026 03:32 · commit 7963af2</div>
         <div>Dados</div><div>${REG.mode === 'shared' ? 'banco compartilhado da equipe (claude.ai)' : 'neste navegador (arquivo aberto localmente; sem login nem permissões por pessoa)'}</div>
         <div>Motor de cálculo</div><div>planilha REV21 (fórmulas e células preservadas; regressão com 0 diferença)</div>
         <div>Documentação</div><div><code>pricer/docs/REV22/</code> (relatórios) e <code>pricer/docs/manual/</code> (manual de utilização)</div></div></section></div>`;
@@ -14783,11 +14859,9 @@ window.PRICER_ESCOPO_PADRAO = {
     const rec = all.slice().sort((a, b) => String(b.at || '').localeCompare(String(a.at || ''))).slice(0, 6);
     const sitP = (p) => (MG.situacao ? MG.situacao(p) : ['—', 'mute']);
     const recentes = rec.length ? `<div class="tw"><table class="t"><thead><tr><th>Proposta</th><th>Cliente</th><th class="n">Total</th><th>Situação</th><th>Alterada em</th></tr></thead><tbody>${rec.map((p) => `<tr class="click" data-hopen="${esc(p.id)}"><td><span class="divb ${String(p.div || 'SEQ').toLowerCase()}">${esc(p.div || 'SEQ')}</span> <b>${esc(p.numero || '—')}</b></td><td>${esc(p.cliente || p.name || '')}</td><td class="n">${typeof p.total === 'number' ? brl(p.total) : '—'}</td><td><span class="pill ${sitP(p)[1]}">${esc(sitP(p)[0])}</span></td><td class="sub">${esc(window.dataBR(p.at))}</td></tr>`).join('')}</tbody></table></div>` : '<p class="sub" style="margin:0">Nenhuma proposta salva ainda. Comece uma abaixo.</p>';
-    const nome = lsfMe && lsfMe.nome ? lsfMe.nome.split(' ')[0] : ''; const hr = new Date().getHours();
-    const saud = (hr < 12 ? 'Bom dia' : hr < 18 ? 'Boa tarde' : 'Boa noite') + (nome ? ', ' + nome : '');
     const dataLonga = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     return `<div class="stack painel">
-      <div class="hero"><div><h1>Início</h1><div class="sub">${esc(saud)} · ${esc(dataLonga)}</div></div>
+      <div class="hero"><div><h1>Início</h1><div class="sub">${esc(dataLonga.charAt(0).toUpperCase() + dataLonga.slice(1))}</div></div>
         <div class="hsearch"><button type="button" class="btn" data-pnlbusca data-ico="search">Buscar propostas, clientes e cadastros <small class="sub">Ctrl+K</small></button></div></div>
       ${SPV.blocoContinuar ? SPV.blocoContinuar() : ''}
       ${MG.resumoPendencias ? MG.resumoPendencias() : ''}

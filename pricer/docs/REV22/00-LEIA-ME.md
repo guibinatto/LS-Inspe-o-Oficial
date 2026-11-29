@@ -125,4 +125,13 @@ Evolução da REV21 com o mesmo motor de cálculo, sem nenhuma diferença nos va
     - **Segurança:** as regras estão em `servidor/SEGURANCA.md` (seção Chamados) e são conferidas em `servidor/test/chamados_test.mjs` (67 verificações) e `chamados_e2e_test.mjs` (navegador).
     - **No claude.ai:** a equipe abre e acompanha chamados (coleção `svc_chamados`), mas não há link público nem e-mail, porque isso precisa do servidor.
     - **Fórmulas:** nenhuma mudou.
+36. Visual corporativo LS Fire (o app parecia "feito por IA").
+    - **Letra:** Arial, o padrão da marca, no lugar da Barlow. Acabaram as maiúsculas com letras espaçadas no menu, nas abas e nos títulos. O app não carrega mais fonte da internet.
+    - **Cores:** cinzas neutros (marca: #404040). O laranja fica só no que pede ação ou atenção; os títulos de seção usam a cor do texto.
+    - **Formas:** cantos retos (3–4 px), sem sombra e sem cartão dentro de cartão. SEQ e SPV viraram etiquetas discretas.
+    - **Ícones:** só no menu lateral e nos botões, não em cada aba e título.
+    - **Início:** sem "Bom dia" e sem as setas e frases decorativas; os números do painel ficam em grade.
+    - **Onde:** Pricer, Serviço de campo, tela de entrada e página de chamados.
+    - **PDF da proposta e relatório impresso do serviço:** mudou só a letra, que passou a ser Arial (antes era Barlow quando havia internet). A diagramação é a mesma.
+    - **Conferido:** acessibilidade sem violações (claro e escuro), nenhuma palavra cortada de 320 a 1024 px e cálculos idênticos.
 17. Manual de utilização: `pricer/docs/manual/` (DOCX, PDF, guia rápido, capturas e relatório de cobertura).

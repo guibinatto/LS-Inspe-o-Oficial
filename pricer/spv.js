@@ -375,16 +375,16 @@ Números em JSON (ponto decimal, sem separador de milhar). Não invente: deixe n
     function blocoContinuar() { return `
         ${(() => { const L = ctx.outrosRascunhos ? ctx.outrosRascunhos() : []; return L.length ? `<div class="contcard rasclist"><div><b>Alterações não salvas em ${L.length === 1 ? 'outra proposta' : L.length + ' outras propostas'}</b><div class="sub">Ficaram guardadas neste navegador (outra aba, ou outra proposta aberta antes de salvar).</div>
           <ul>${L.slice(0, 6).map((x) => `<li><span class="divb ${x.div.toLowerCase()}">${x.div}</span> <b>${esc(x.label)}</b> <small class="sub">alterada em ${x.em ? new Date(x.em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—'}</small> <button class="btn sm" data-rascabrir="${esc(x.uid)}">Abrir</button> <button class="restore" data-rascdesc="${esc(x.uid)}">descartar</button></li>`).join('')}</ul></div></div>` : ''; })()}
-        ${(() => { const c = ctx.current && ctx.current(); return c ? `<div class="contcard"><div><span class="divb ${c.div.toLowerCase()}">${c.div}</span> <b>Continuar: ${esc(c.label)}</b>${typeof c.total === 'number' && c.total ? ` <span class="sub">· ${brl(c.total)}</span>` : ''}</div><button class="btn sm pri" data-view="proposta">Continuar editando →</button></div>` : ''; })()}
+        ${(() => { const c = ctx.current && ctx.current(); return c ? `<div class="contcard"><div><span class="divb ${c.div.toLowerCase()}">${c.div}</span> <b>Continuar: ${esc(c.label)}</b>${typeof c.total === 'number' && c.total ? ` <span class="sub">· ${brl(c.total)}</span>` : ''}</div><button class="btn sm pri" data-view="proposta">Continuar editando</button></div>` : ''; })()}
 `; }
     function blocoComecar() { const tipos = spvTipos().map((t) => `<button class="tchip" data-spvnew="${t.abrev}" title="${esc(t.desc)}"><b>${esc((TIPO_INI[t.abrev] || {}).titulo || t.nome)}</b><small>${esc(t.abrev)}</small></button>`).join('');
       return `
         <div class="starts">
-          <div class="start seq"><span class="tag">SEQ</span><b>Soluções e equipamentos</b><small>Escolha o que vai formar</small><div class="tchips">
+          <div class="start seq"><span class="tag">SEQ</span><b>Soluções e equipamentos</b><div class="tchips">
             ${(ctx.famsHome ? ctx.famsHome() : []).map((f) => { const [sg, ...rest] = f.lb.split(' · '); return `<button class="tchip" data-seqfam="${esc(f.fam)}" title="${esc(f.titulo || f.lb)}"><b>${esc(rest.join(' · ') || f.lb)}</b><small>${esc(rest.length ? sg : '')}</small></button>`; }).join('')}
             <button class="tchip" data-seqnew><b>Em branco</b><small>escolher depois</small></button>
             <button class="tchip" data-factsnew title="Fully Automatic Churn Testing System — MECON, FM 1330"><b>FACTS</b><small>FAC</small></button></div></div>
-          <div class="start spv"><span class="tag">SPV</span><b>Serviços e pós-venda</b><small>Escolha o tipo para começar</small><div class="tchips">${tipos}</div></div>
+          <div class="start spv"><span class="tag">SPV</span><b>Serviços e pós-venda</b><div class="tchips">${tipos}</div></div>
         </div>
 `; }
     function vHome() {

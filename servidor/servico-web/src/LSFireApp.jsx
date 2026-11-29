@@ -2342,24 +2342,23 @@ function VisitaFreqsPills({ visita, max = 4 }) {
 
 // Mesmo design do LS Pricer: fontes Barlow / Barlow Condensed / IBM Plex Mono, cores e tema claro/escuro.
 const TOKENS_CLARO = `--or:#E8570A; --or-fill:#C94A06; --or-fill-h:#A93E05; --or-ink:#B8440A; --or-soft:#FFF1E8; --or-line:#F6C9AE;
-  --ink:#1B1C1E; --ink2:#4E5157; --ink3:#6B6E74; --line:#E4E2DE; --line2:#D2CFC9;
-  --bg:#F4F3F0; --card:#FFFFFF; --bar:#1E1F21; --bar-ink:#F1EFEA; --bar-dim:#9C9EA3;
+  --ink:#1E1E1E; --ink2:#404040; --ink3:#5E5E5E; --line:#DADADA; --line2:#C4C4C4;
+  --bg:#F2F2F2; --card:#FFFFFF; --bar:#2E2E2E; --bar-ink:#F2F2F2; --bar-dim:#C2C2C2;
   --ok:#1E7A45; --ok-bg:#E6F4EC; --bad:#B42F22; --bad-bg:#FCEBE8; --warn:#9A6200; --warn-bg:#FDF4DE;
   --blue:#2A63B8; --blue-bg:#E8F0FB; --purple:#7A3EB8; --purple-bg:#F2EAFB;
-  --shadow:0 1px 2px rgba(30,20,10,.06),0 2px 8px rgba(30,20,10,.05); --row-h:#FBF8F4;`;
+  --shadow:none; --row-h:#F7F7F7;`;
 const TOKENS_ESCURO = `color-scheme:dark;
   --or:#FF7A33; --or-fill:#C94A06; --or-fill-h:#B04005; --or-ink:#FF9A62; --or-soft:#3A2418; --or-line:#6B3A20;
-  --ink:#ECEAE6; --ink2:#B9B6B0; --ink3:#9A978F; --line:#34332F; --line2:#46443F;
-  --bg:#161615; --card:#1F1F1D; --bar:#0E0E0D; --bar-ink:#F1EFEA; --bar-dim:#8E8C87;
+  --ink:#ECECEC; --ink2:#C6C6C6; --ink3:#A3A3A3; --line:#333333; --line2:#474747;
+  --bg:#151515; --card:#1D1D1D; --bar:#0F0F0F; --bar-ink:#EEEEEE; --bar-dim:#B5B5B5;
   --ok:#6FCF97; --ok-bg:#16301F; --bad:#FF8A7A; --bad-bg:#3A1B17; --warn:#F2C04E; --warn-bg:#352A12;
   --blue:#7FB0F2; --blue-bg:#18243A; --purple:#C29BF0; --purple-bg:#2A1E3A;
-  --shadow:0 1px 2px rgba(0,0,0,.4); --row-h:#24231F;`;
+  --shadow:none; --row-h:#222222;`;
 function GlobalFonts() {
   return (
     <style data-lsfire-fonts="true">{`
-      @import url("https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap");
       :root { ${TOKENS_CLARO}
-        --f-body: "Barlow", Arial, Helvetica, sans-serif; --f-cond: "Barlow Condensed", "Arial Narrow", Arial, sans-serif; --f-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+        --f-body: Arial, Helvetica, sans-serif; --f-cond: Arial, Helvetica, sans-serif; --f-mono: ui-monospace, Menlo, Consolas, monospace;
         --font-display: var(--f-cond); --font-body: var(--f-body); }
       @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { ${TOKENS_ESCURO} } }
       :root[data-theme="dark"] { ${TOKENS_ESCURO} }
@@ -2369,9 +2368,9 @@ function GlobalFonts() {
       .lsfire-app-shell { font-family: var(--f-body); color: var(--ink); background: var(--bg) !important; }
       .lsfire-app-shell input, .lsfire-app-shell select, .lsfire-app-shell textarea, .lsfire-app-shell button { font-family: inherit; }
       .lsfire-app-shell input, .lsfire-app-shell select, .lsfire-app-shell textarea { color: var(--ink); }
-      .lsfire-app-shell input:not([type=checkbox]):not([type=radio]):not([type=range]), .lsfire-app-shell select, .lsfire-app-shell textarea { background-color: var(--card); border-color: var(--line2); border-radius: 8px; }
+      .lsfire-app-shell input:not([type=checkbox]):not([type=radio]):not([type=range]), .lsfire-app-shell select, .lsfire-app-shell textarea { background-color: var(--card); border-color: var(--line2); border-radius: 3px; }
       .lsfire-app-shell ::placeholder { color: var(--ink3); }
-      .lsfire-app-shell h1, .lsfire-app-shell h2, .lsfire-app-shell h3, .lsfire-app-shell h4, .lsfire-app-shell .font-display { font-family: var(--f-cond); letter-spacing: .01em; }
+      .lsfire-app-shell h1, .lsfire-app-shell h2, .lsfire-app-shell h3, .lsfire-app-shell h4, .lsfire-app-shell .font-display { font-family: var(--f-body); letter-spacing: 0; }
       .lsfire-app-shell main h1 { font-weight: 700; }
       .lsfire-app-shell .font-mono, .lsfire-app-shell code { font-family: var(--f-mono); }
       /* utilitários do Tailwind com as cores do tema */
@@ -2385,7 +2384,7 @@ function GlobalFonts() {
       .lsfire-app-shell *, .lsfire-app-shell ::before, .lsfire-app-shell ::after { border-color: var(--line); }
       /* cartões como os do Pricer */
       .lsfire-app-shell .rounded-xl.border, .lsfire-app-shell .rounded-2xl.border { background-color: var(--card); border-color: var(--line); box-shadow: var(--shadow); transition: box-shadow .18s ease, transform .18s ease, border-color .18s ease; }
-      .lsfire-app-shell button.rounded-xl.border:hover { border-color: var(--or-line); transform: translateY(-1px); }
+      .lsfire-app-shell button.rounded-xl.border:hover { border-color: var(--or-line); }
       .lsfire-app-shell button { transition: transform .08s ease, box-shadow .15s ease, background-color .15s ease, border-color .15s ease, opacity .15s ease; }
       .lsfire-app-shell button:active:not(:disabled) { transform: translateY(1px); }
       .lsfire-app-shell a:focus-visible, .lsfire-app-shell button:focus-visible { outline: 2px solid var(--or); outline-offset: 1px; border-radius: 8px; }
@@ -2393,28 +2392,28 @@ function GlobalFonts() {
       .lsfire-app-shell ::selection { background: var(--or-soft); }
       /* menu lateral e barra do celular: iguais aos do Pricer (fundo escuro, letras condensadas, marca laranja no item ativo) */
       .lsf-side { background: var(--bar) !important; color: var(--bar-ink); border-color: transparent !important;
-        --card: transparent; --bg: rgba(255,255,255,.06); --row-h: rgba(255,255,255,.05); --ink: var(--bar-ink); --ink2: var(--bar-dim); --ink3: var(--bar-dim); --blue: #8AB4FF; --bad: #FF8A7A; --line: rgba(255,255,255,.12); --line2: rgba(255,255,255,.18); }
+        --card: transparent; --bg: rgba(255,255,255,.06); --row-h: rgba(255,255,255,.05); --ink: var(--bar-ink); --ink2: var(--bar-dim); --ink3: var(--bar-dim); --blue: #8AB4FF; --bad: #FF8A7A; --line: rgba(255,255,255,.12); --line2: rgba(255,255,255,.18); --or: #FF8A4C; --or-ink: #FF9A62; --or-dark: #FF9A62; }
       .lsf-nav-btn { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 12px; margin-bottom: 2px; border: 0; border-radius: 9px; background: none; cursor: pointer; text-align: left;
-        color: var(--bar-dim); font-family: var(--f-cond); font-weight: 600; font-size: 15.5px; letter-spacing: .04em; text-transform: uppercase; }
+        color: var(--bar-dim); font-family: var(--f-body); font-weight: 700; font-size: 14px; letter-spacing: 0; text-transform: none; border-radius: 4px; }
       .lsf-nav-btn:hover { color: var(--bar-ink); background: rgba(255,255,255,.05); }
       .lsf-nav-btn[aria-current="page"] { color: var(--bar-ink); background: rgba(255,255,255,.09); }
       .lsf-nav-btn[aria-current="page"]::before { content: ""; position: absolute; left: -8px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--or); }
       .lsf-slogan { color: var(--or); }
-      .lsf-nav-grupo { padding: 14px 12px 4px; font-family: var(--f-cond); font-weight: 600; font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--bar-dim); }
+      .lsf-nav-grupo { padding: 14px 12px 4px; font-family: var(--f-body); font-weight: 400; font-size: 12px; letter-spacing: 0; color: var(--bar-dim); }
       .lsf-tab-sep { flex: none; width: 1px; height: 20px; margin: 0 6px; background: var(--line); }
       /* dentro do Pricer: abas no lugar do menu (o menu é o do Pricer). A lista de abas rola sozinha; os botões
          de sincronizar e de avisos ficam fora dela (não são abas) */
       .lsf-tabs { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 2px; padding: 0 8px 0 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
       .lsf-tablist { position: relative; flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 2px; overflow-x: auto; scrollbar-width: thin; }
       .lsf-tab, .lsf-tab-acao { display: inline-flex; align-items: center; gap: 7px; padding: 11px 12px 10px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--ink2); white-space: nowrap; cursor: pointer;
-        font-weight: 600; font-size: 14.5px; letter-spacing: .05em; text-transform: uppercase; }
+        font-weight: 600; font-size: 14px; letter-spacing: 0; text-transform: none; }
       .lsf-tab-acao { flex: none; padding: 11px 10px 10px; }
-      /* mais específico que ".lsfire-app-shell button { font-family: inherit }": abas e menu em Barlow Condensed, como no Pricer */
-      .lsfire-app-shell .lsf-tab, .lsfire-app-shell .lsf-tab-acao, .lsfire-app-shell .lsf-nav-btn { font-family: var(--f-cond); }
+      /* mais específico que ".lsfire-app-shell button { font-family: inherit }": abas e menu como no Pricer */
+      .lsfire-app-shell .lsf-tab, .lsfire-app-shell .lsf-tab-acao, .lsfire-app-shell .lsf-nav-btn { font-family: var(--f-body); }
       .lsf-tab:hover, .lsf-tab-acao:hover { color: var(--ink); }
       .lsf-tab[aria-current="page"] { color: var(--ink); border-bottom-color: var(--or); }
       /* título de seção (como no Pricer): pequeno, em negrito, maiúsculo, laranja escuro */
-      .lsf-sec { font-size: 12px; line-height: 16px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--or-ink); }
+      .lsf-sec { font-size: 14px; line-height: 18px; font-weight: 700; text-transform: none; letter-spacing: 0; color: var(--ink); }
       /* cartões do painel: sem cartão sozinho numa linha */
       .lsf-kpis { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .lsf-kpis > :last-child:nth-child(odd) { grid-column: span 2; }
@@ -2423,6 +2422,16 @@ function GlobalFonts() {
       /* excluir foto: sempre visível em tela de toque; no mouse aparece ao passar por cima (ou com o teclado) */
       .lsf-foto-del { opacity: 1; }
       @media (hover: hover) and (pointer: fine) { .lsf-foto-del { opacity: 0; } .group:hover .lsf-foto-del, .lsf-foto-del:focus-visible { opacity: 1; } }
+      /* visual corporativo LS Fire: caixa normal (sem maiúsculas espaçadas), cantos retos, selos discretos.
+         O relatório (papel) fica como está: é o documento que vai para o cliente. */
+      .lsfire-app-shell .uppercase:not(.lsf-papel *) { text-transform: none; }
+      .lsfire-app-shell .tracking-wide:not(.lsf-papel *), .lsfire-app-shell .tracking-wider:not(.lsf-papel *), .lsfire-app-shell .tracking-widest:not(.lsf-papel *) { letter-spacing: 0; }
+      .lsfire-app-shell .font-black:not(.lsf-papel *) { font-weight: 700; }
+      .lsfire-app-shell .rounded-xl:not(.lsf-papel *), .lsfire-app-shell .rounded-2xl:not(.lsf-papel *), .lsfire-app-shell .rounded-lg:not(.lsf-papel *) { border-radius: 4px; }
+      .lsfire-app-shell span.rounded-full[class*="px-"]:not(.lsf-papel *) { border-radius: 3px; }
+      .lsfire-app-shell button.rounded-full[class*="px-"]:not(.lsf-papel *) { border-radius: 3px; }
+      .lsfire-app-shell .text-3xl:not(.lsf-papel *) { font-size: 24px; line-height: 30px; }
+      .lsf-tab svg { display: none; }
       .lsfire-app-shell ::-webkit-scrollbar { width: 10px; height: 10px; }
       .lsfire-app-shell ::-webkit-scrollbar-thumb { background: var(--line2); border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
       .lsfire-app-shell ::-webkit-scrollbar-thumb:hover { background: var(--or); background-clip: padding-box; }

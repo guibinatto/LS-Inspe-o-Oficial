@@ -5958,11 +5958,9 @@
     const rec = all.slice().sort((a, b) => String(b.at || '').localeCompare(String(a.at || ''))).slice(0, 6);
     const sitP = (p) => (MG.situacao ? MG.situacao(p) : ['—', 'mute']);
     const recentes = rec.length ? `<div class="tw"><table class="t"><thead><tr><th>Proposta</th><th>Cliente</th><th class="n">Total</th><th>Situação</th><th>Alterada em</th></tr></thead><tbody>${rec.map((p) => `<tr class="click" data-hopen="${esc(p.id)}"><td><span class="divb ${String(p.div || 'SEQ').toLowerCase()}">${esc(p.div || 'SEQ')}</span> <b>${esc(p.numero || '—')}</b></td><td>${esc(p.cliente || p.name || '')}</td><td class="n">${typeof p.total === 'number' ? brl(p.total) : '—'}</td><td><span class="pill ${sitP(p)[1]}">${esc(sitP(p)[0])}</span></td><td class="sub">${esc(window.dataBR(p.at))}</td></tr>`).join('')}</tbody></table></div>` : '<p class="sub" style="margin:0">Nenhuma proposta salva ainda. Comece uma abaixo.</p>';
-    const nome = lsfMe && lsfMe.nome ? lsfMe.nome.split(' ')[0] : ''; const hr = new Date().getHours();
-    const saud = (hr < 12 ? 'Bom dia' : hr < 18 ? 'Boa tarde' : 'Boa noite') + (nome ? ', ' + nome : '');
     const dataLonga = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     return `<div class="stack painel">
-      <div class="hero"><div><h1>Início</h1><div class="sub">${esc(saud)} · ${esc(dataLonga)}</div></div>
+      <div class="hero"><div><h1>Início</h1><div class="sub">${esc(dataLonga.charAt(0).toUpperCase() + dataLonga.slice(1))}</div></div>
         <div class="hsearch"><button type="button" class="btn" data-pnlbusca data-ico="search">Buscar propostas, clientes e cadastros <small class="sub">Ctrl+K</small></button></div></div>
       ${SPV.blocoContinuar ? SPV.blocoContinuar() : ''}
       ${MG.resumoPendencias ? MG.resumoPendencias() : ''}
