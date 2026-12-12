@@ -1,0 +1,1588 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>LS Fire — CRM Comercial</title>
+<style>
+/* ============================================================
+   CRM Comercial LS Fire — dados ao vivo do Ploomes,
+   interface no estilo "enterprise launchpad" (Fiori-like).
+   Nenhum dado de cliente nem chave fica neste arquivo.
+   ============================================================ */
+:root{
+  --shell:#354a5f; --shell2:#2c3e50; --shell-tx:#fff; --shell-tx2:#d1e8ff;
+  --bg:#f7f7f7; --surface:#fff; --surface2:#fafafa;
+  --brand:#0a6ed1; --brand-h:#085caf; --brand-bg:#e5f0fa;
+  --tx:#32363a; --tx2:#6a6d70; --tx3:#89919a;
+  --bd:#e5e5e5; --bd2:#d9d9d9; --field:#89919a;
+  --pos:#107e3e; --pos-bg:#f1fdf6; --crit:#c35500; --crit-mark:#e9730c; --crit-bg:#fef7f1;
+  --neg:#bb0000; --neg-bg:#ffebeb; --info:#0a6ed1; --info-bg:#f5faff; --neu:#6a6d70; --neu-bg:#f4f4f4;
+  --series:#257de0; --grid:#ededed;
+  --hover:#f5f5f5; --sel:#e5f0fa; --rad:4px; --rad2:8px;
+  --sh1:0 0 0 1px rgba(0,0,0,.08), 0 2px 4px rgba(0,0,0,.06);
+  --sh2:0 4px 16px rgba(0,0,0,.18);
+  --font:"Segoe UI","Helvetica Neue",Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:var(--font);font-size:14px;color:var(--tx);background:var(--bg);-webkit-font-smoothing:antialiased}
+a{color:var(--brand);text-decoration:none}
+a:hover{text-decoration:underline}
+button{font-family:inherit}
+.hidden{display:none!important}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+
+/* ---------- Shell bar ---------- */
+.shell{height:44px;background:var(--shell);color:var(--shell-tx);display:flex;align-items:center;gap:8px;padding:0 8px 0 4px;position:fixed;top:0;left:0;right:0;z-index:50}
+.shell .sbtn{background:none;border:0;color:var(--shell-tx);height:36px;min-width:36px;border-radius:var(--rad);display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;padding:0 8px;font-size:13px}
+.shell .sbtn:hover{background:rgba(255,255,255,.12)}
+.shell .logo{height:28px;background:#fff;border-radius:3px;padding:3px 6px;display:flex;align-items:center;cursor:pointer}
+.shell .logo img{height:22px;display:block}
+.shell .apptitle{font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer;padding:0 4px}
+.shell .apptitle small{font-weight:400;color:var(--shell-tx2);margin-left:6px}
+.shell .spacer{flex:1}
+.ssearch{position:relative;width:min(360px,34vw)}
+.ssearch input{width:100%;height:30px;border-radius:15px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);color:#fff;padding:0 12px 0 32px;font:inherit;font-size:13px;outline:none}
+.ssearch input::placeholder{color:rgba(255,255,255,.7)}
+.ssearch input:focus{background:#fff;color:var(--tx);border-color:#fff}
+.ssearch input:focus::placeholder{color:var(--tx3)}
+.ssearch>svg{position:absolute;left:10px;top:7px;color:rgba(255,255,255,.8);pointer-events:none}
+.ssearch input:focus~svg{color:var(--tx2)}
+.spop{position:absolute;top:36px;left:0;right:0;background:var(--surface);color:var(--tx);border-radius:var(--rad2);box-shadow:var(--sh2);max-height:70vh;overflow:auto;padding:4px 0}
+.spop .grp{font-size:11px;font-weight:700;color:var(--tx2);text-transform:uppercase;letter-spacing:.4px;padding:8px 12px 4px}
+.spop .it{display:flex;flex-direction:column;padding:6px 12px;cursor:pointer}
+.spop .it:hover,.spop .it.act{background:var(--sel)}
+.spop .it b{font-weight:500;font-size:13px}
+.spop .it span{font-size:12px;color:var(--tx2)}
+.spop .empty{padding:12px;color:var(--tx2);font-size:13px}
+.sync{font-size:12px;color:var(--shell-tx2);white-space:nowrap}
+.avatar{width:30px;height:30px;border-radius:50%;background:#d1efff;color:#0a6ed1;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden}
+.avatar{position:relative}
+.avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#d1efff}
+.avatar.lg svg{width:30px;height:30px}
+.avatar.sm{width:24px;height:24px;font-size:10px}
+.avatar.lg{width:64px;height:64px;font-size:22px;border-radius:8px}
+
+/* ---------- Tool page: side nav + content ---------- */
+.tool{display:flex;padding-top:44px;min-height:100vh}
+.sidenav{width:232px;background:var(--surface);border-right:1px solid var(--bd);position:fixed;top:44px;bottom:0;left:0;display:flex;flex-direction:column;z-index:40;transition:width .18s}
+.sidenav .nav{flex:1;overflow:auto;padding:8px 0}
+.sidenav .sec{font-size:11px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:.5px;padding:14px 16px 6px}
+.sidenav a.ni{display:flex;align-items:center;gap:12px;height:40px;padding:0 16px;color:var(--tx);font-size:14px;border-left:3px solid transparent;text-decoration:none;white-space:nowrap;overflow:hidden}
+.sidenav a.ni:hover{background:var(--hover)}
+.sidenav a.ni.act{background:var(--sel);border-left-color:var(--brand);color:var(--brand);font-weight:600}
+.sidenav a.ni svg{width:18px;height:18px}
+.sidenav a.ni .cnt{margin-left:auto;font-size:12px;color:var(--tx2);font-weight:400}
+.sidenav .foot{border-top:1px solid var(--bd);padding:4px 0}
+body.nav-collapsed .sidenav{width:52px}
+body.nav-collapsed .sidenav .sec,body.nav-collapsed .sidenav a.ni span,body.nav-collapsed .sidenav a.ni .cnt{display:none}
+.content{flex:1;margin-left:232px;min-width:0;transition:margin .18s}
+body.nav-collapsed .content{margin-left:52px}
+
+/* ---------- Dynamic page ---------- */
+.dp-head{background:var(--surface);padding:12px 24px 0;box-shadow:inset 0 -1px 0 var(--bd)}
+.crumbs{font-size:12px;color:var(--tx2);margin-bottom:4px;display:flex;gap:6px;flex-wrap:wrap}
+.crumbs a{color:var(--brand)}
+.dp-title{display:flex;align-items:center;gap:12px;min-height:36px;flex-wrap:wrap}
+.dp-title h1{font-size:20px;font-weight:400;color:var(--tx);flex:1;min-width:200px;line-height:1.3}
+.dp-title h1 .num{color:var(--tx2);font-size:16px;margin-left:8px}
+.dp-sub{color:var(--tx2);font-size:14px;margin-top:2px}
+.dp-actions{display:flex;gap:6px;flex-wrap:wrap}
+.dp-body{padding:16px 24px 48px}
+.variant{font-size:20px;font-weight:400;display:flex;align-items:center;gap:6px}
+.variant small{color:var(--tx2);font-size:13px}
+
+/* filter bar */
+.fbar{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-end;padding:12px 0 16px}
+.fld{display:flex;flex-direction:column;gap:4px;min-width:170px}
+.fld label{font-size:12px;color:var(--tx2)}
+.inp,.sel{height:32px;border:1px solid var(--field);border-radius:var(--rad);background:var(--surface);font:inherit;font-size:14px;color:var(--tx);padding:0 8px;outline:none}
+.inp:hover,.sel:hover{border-color:var(--brand)}
+.inp:focus,.sel:focus{outline:2px solid var(--brand);outline-offset:-1px;border-color:var(--brand)}
+textarea.inp{height:auto;padding:8px;resize:vertical;min-height:90px}
+.fld.grow{flex:1;min-width:220px}
+.fbar .fbtns{display:flex;gap:6px;margin-left:auto}
+
+/* buttons */
+.btn{height:32px;padding:0 12px;border-radius:var(--rad);border:1px solid var(--brand);background:var(--surface);color:var(--brand);font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{background:var(--brand-bg)}
+.btn.emph{background:var(--brand);color:#fff}
+.btn.emph:hover{background:var(--brand-h)}
+.btn.ghost{border-color:transparent}
+.btn.ghost:hover{background:var(--hover)}
+.btn.neg{border-color:var(--neg);color:var(--neg)}
+.btn:disabled{opacity:.5;cursor:default}
+.seg{display:inline-flex;border:1px solid var(--brand);border-radius:var(--rad);overflow:hidden}
+.seg button{border:0;background:var(--surface);color:var(--brand);height:30px;padding:0 12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-size:13px}
+.seg button+button{border-left:1px solid var(--brand)}
+.seg button.on{background:var(--brand);color:#fff}
+
+/* cards / panels */
+.panel{background:var(--surface);border-radius:var(--rad2);box-shadow:var(--sh1);margin-bottom:16px}
+.panel>.ph{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--bd);min-height:44px;flex-wrap:wrap}
+.panel>.ph h3{font-size:16px;font-weight:400;flex:1}
+.panel>.ph h3 small{color:var(--tx2);font-size:14px}
+.panel>.pb{padding:16px}
+
+/* table */
+.tbl-wrap{overflow:auto}
+table.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{position:sticky;top:0;background:var(--surface2);text-align:left;font-weight:400;color:var(--tx2);font-size:13px;padding:8px 12px;border-bottom:1px solid var(--bd);white-space:nowrap;cursor:pointer;user-select:none}
+.tbl th:hover{background:var(--hover)}
+.tbl th.r,.tbl td.r{text-align:right}
+.tbl th .so{font-size:10px;margin-left:4px;color:var(--brand)}
+.tbl td{padding:9px 12px;border-bottom:1px solid var(--bd);vertical-align:middle}
+.tbl tbody tr{cursor:pointer}
+.tbl tbody tr:hover{background:var(--hover)}
+.tbl td .t1{font-weight:600;color:var(--tx)}
+.tbl td .t2{font-size:12px;color:var(--tx2);margin-top:1px}
+.tbl td.nav{width:28px;color:var(--tx3)}
+.tbl-more{display:block;width:100%;border:0;border-top:1px solid var(--bd);background:var(--surface);padding:12px;color:var(--tx);cursor:pointer;font-size:14px;border-radius:0 0 var(--rad2) var(--rad2)}
+.tbl-more:hover{background:var(--hover)}
+.tbl-more small{display:block;color:var(--tx2);font-size:12px}
+.nodata{padding:32px;text-align:center;color:var(--tx2)}
+
+/* object status */
+.os{display:inline-flex;align-items:center;gap:5px;font-size:13px;white-space:nowrap}
+.os svg{width:14px;height:14px}
+.os.pos{color:var(--pos)} .os.crit{color:var(--crit)} .os.neg{color:var(--neg)} .os.info{color:var(--info)} .os.neu{color:var(--neu)}
+.os.inv{padding:2px 8px;border-radius:var(--rad);font-weight:600;font-size:12px}
+.os.inv.pos{background:var(--pos-bg)} .os.inv.crit{background:var(--crit-bg)} .os.inv.neg{background:var(--neg-bg)} .os.inv.info{background:var(--info-bg)} .os.inv.neu{background:var(--neu-bg)}
+.on{font-variant-numeric:tabular-nums;white-space:nowrap}
+.on b{font-weight:700}
+.on small{color:var(--tx2);font-size:12px;margin-left:3px}
+
+/* ---------- Launchpad ---------- */
+.lp{padding:8px 24px 48px}
+.lp-hello{padding:20px 0 4px;font-size:20px;font-weight:300}
+.lp-hello small{display:block;font-size:13px;color:var(--tx2);margin-top:4px}
+.lp-grp{font-size:16px;font-weight:400;color:var(--tx);margin:24px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--bd)}
+.tiles{display:flex;flex-wrap:wrap;gap:12px}
+.tile{width:176px;height:176px;background:var(--surface);border-radius:var(--rad2);box-shadow:var(--sh1);padding:16px;display:flex;flex-direction:column;cursor:pointer;color:var(--tx);text-decoration:none!important;transition:box-shadow .15s,transform .15s;position:relative}
+.tile:hover{box-shadow:0 0 0 1px var(--brand),0 6px 16px rgba(0,0,0,.1)}
+.tile:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.tile .th{font-size:14px;font-weight:600;line-height:1.3;max-height:2.6em;overflow:hidden}
+.tile .ts{font-size:13px;color:var(--tx2);margin-top:2px;line-height:1.3}
+.tile .tc{margin-top:auto;display:flex;align-items:flex-end;gap:6px}
+.tile .tv{font-size:36px;font-weight:300;line-height:1;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.tile .tu{font-size:13px;color:var(--tx2);padding-bottom:3px}
+.tile .tv.pos{color:var(--pos)} .tile .tv.crit{color:var(--crit)} .tile .tv.neg{color:var(--neg)}
+.tile .ti{margin-left:auto;color:var(--tx3)}
+.tile .ti svg{width:28px;height:28px;stroke-width:1.4}
+.tile .tf{font-size:12px;color:var(--tx2);margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile.wide{width:364px}
+.tile .mini{margin-top:auto}
+.lp-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px}
+.lp-cards .panel{margin:0}
+.wl{list-style:none}
+.wl li{display:flex;gap:10px;align-items:flex-start;padding:10px 16px;border-bottom:1px solid var(--bd);cursor:pointer}
+.wl li:last-child{border-bottom:0}
+.wl li:hover{background:var(--hover)}
+.wl .wt{flex:1;min-width:0}
+.wl .wt b{display:block;font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wl .wt span{font-size:12px;color:var(--tx2)}
+
+/* ---------- Object page ---------- */
+.op-head{background:var(--surface);padding:12px 24px 0}
+.op-top{display:flex;gap:16px;align-items:flex-start}
+.op-top .ttl{flex:1;min-width:0}
+.op-top h1{font-size:20px;font-weight:400;line-height:1.3}
+.op-top .sub{color:var(--tx2);margin-top:2px}
+.op-kv{display:flex;flex-wrap:wrap;gap:16px 40px;padding:16px 0}
+.op-kv .k{font-size:13px;color:var(--tx2);margin-bottom:4px}
+.op-kv .v{font-size:14px}
+.op-kv .big{font-size:24px;font-weight:300;font-variant-numeric:tabular-nums}
+.op-kv .big small{font-size:14px;color:var(--tx2);margin-left:4px}
+.anchor{display:flex;gap:0;border-top:1px solid var(--bd);background:var(--surface);position:sticky;top:44px;z-index:5;box-shadow:inset 0 -1px 0 var(--bd);padding:0 16px;overflow-x:auto}
+.anchor button{background:none;border:0;padding:12px 12px 10px;font-size:14px;color:var(--tx);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+.anchor button:hover{color:var(--brand)}
+.anchor button.on{color:var(--brand);border-bottom-color:var(--brand);font-weight:600}
+.anchor button .c{color:var(--tx2);font-weight:400;margin-left:4px}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px 32px}
+.form-grid .k{font-size:13px;color:var(--tx2);margin-bottom:3px}
+.form-grid .v{font-size:14px;word-break:break-word;white-space:pre-line}
+.form-grid .full{grid-column:1/-1}
+
+/* process flow (stage stepper) */
+.pflow{display:flex;gap:0;overflow-x:auto;padding:4px 0 16px}
+.pflow .st{flex:1 0 110px;position:relative;padding:8px 8px 8px 18px;background:var(--neu-bg);color:var(--tx2);font-size:12px;line-height:1.25;min-height:46px;display:flex;align-items:center;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,0 100%,10px 50%);margin-right:-6px}
+.pflow .st:first-child{clip-path:polygon(0 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,0 100%);padding-left:10px}
+.pflow .st.done{background:#dbeaf8;color:#0a4f96}
+.pflow .st.cur{background:var(--brand);color:#fff;font-weight:600}
+.pflow .st.lost{background:var(--neg);color:#fff;font-weight:600}
+
+/* timeline */
+.tl{list-style:none;position:relative;padding-left:8px}
+.tl li{position:relative;padding:0 0 18px 40px}
+.tl li::before{content:"";position:absolute;left:15px;top:30px;bottom:0;width:1px;background:var(--bd2)}
+.tl li:last-child::before{display:none}
+.tl .ic{position:absolute;left:0;top:0;width:31px;height:31px;border-radius:50%;background:var(--brand-bg);color:var(--brand);display:flex;align-items:center;justify-content:center}
+.tl .ic.task{background:#eef6ee;color:var(--pos)}
+.tl .ic.task.pend{background:var(--crit-bg);color:var(--crit)}
+.tl .hd{font-size:13px;color:var(--tx2);margin-bottom:4px;display:flex;gap:8px;flex-wrap:wrap}
+.tl .hd b{color:var(--tx);font-weight:600}
+.tl .bd{background:var(--surface2);border:1px solid var(--bd);border-radius:var(--rad2);padding:10px 12px;font-size:14px;white-space:pre-wrap;word-break:break-word}
+
+/* ---------- Kanban ---------- */
+.kb{display:flex;gap:12px;overflow-x:auto;padding-bottom:12px;align-items:flex-start}
+.kcol{flex:0 0 272px;background:#eef0f2;border-radius:var(--rad2);display:flex;flex-direction:column;max-height:calc(100vh - 230px)}
+.kcol.over{outline:2px dashed var(--brand);outline-offset:-2px;background:var(--brand-bg)}
+.kh{padding:10px 12px 8px;border-bottom:1px solid var(--bd2)}
+.kh b{font-size:13px;font-weight:600;display:block;line-height:1.3;min-height:2.6em}
+.kh .ks{display:flex;justify-content:space-between;font-size:12px;color:var(--tx2);margin-top:4px}
+.kh .bar{height:3px;background:var(--bd2);border-radius:2px;margin-top:6px;overflow:hidden}
+.kh .bar i{display:block;height:100%;background:var(--series)}
+.kl{padding:8px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;min-height:60px}
+.kc{background:var(--surface);border-radius:var(--rad);box-shadow:var(--sh1);padding:10px 10px 8px;cursor:grab;border-left:3px solid var(--brand)}
+.kc:hover{box-shadow:0 0 0 1px var(--brand),var(--sh1)}
+.kc.dragging{opacity:.4}
+.kc.crit{border-left-color:var(--crit-mark)} .kc.neg{border-left-color:var(--neg)}
+.kc .kt{font-size:13px;font-weight:600;line-height:1.3;margin-bottom:2px}
+.kc .kcl{font-size:12px;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kc .kf{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px}
+.kc .kf .on{margin-right:auto;font-size:13px}
+.kmore{font-size:12px;color:var(--tx2);text-align:center;padding:6px}
+
+/* ---------- Charts ---------- */
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(460px,1fr));gap:16px}
+.grid2 .panel{margin:0}
+.kpis{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px}
+.kpi{background:var(--surface);border-radius:var(--rad2);box-shadow:var(--sh1);padding:14px 16px;min-width:190px;flex:1}
+.kpi .l{font-size:13px;color:var(--tx2)}
+.kpi .v{font-size:28px;font-weight:300;margin-top:6px;font-variant-numeric:tabular-nums}
+.kpi .v small{font-size:14px;color:var(--tx2);margin-left:4px}
+.kpi .d{font-size:12px;color:var(--tx2);margin-top:4px}
+.chart svg{display:block;width:100%;overflow:visible}
+.chart text{font-family:var(--font);font-size:12px;fill:var(--tx2)}
+.chart text.lbl{fill:var(--tx)}
+.chart text.val{fill:var(--tx);font-variant-numeric:tabular-nums}
+.chart .hit{fill:transparent;cursor:pointer}
+.chart .hit:hover+.mk,.chart g.row:hover .mk{opacity:.8}
+.chart g.row:hover .rowbg{fill:var(--hover)}
+.chart .gl{stroke:var(--grid);stroke-width:1}
+.chart .mk{fill:var(--series)}
+.chart-note{font-size:12px;color:var(--tx2);margin-top:8px}
+.tt{position:fixed;z-index:200;background:#1d2d3e;color:#fff;font-size:12px;padding:8px 10px;border-radius:var(--rad);pointer-events:none;max-width:280px;line-height:1.45;box-shadow:var(--sh2)}
+.tt b{font-weight:600}
+
+/* ---------- Dialog / toast / busy ---------- */
+.ovl{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
+.dlg{background:var(--surface);border-radius:12px;box-shadow:var(--sh2);width:min(520px,100%);max-height:90vh;display:flex;flex-direction:column;overflow:hidden}
+.dlg .dh{padding:14px 16px;font-size:16px;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:8px}
+.dlg .dh.neg{border-bottom:2px solid var(--neg)} .dlg .dh.neg svg{color:var(--neg)}
+.dlg .dh.pos{border-bottom:2px solid var(--pos)}
+.dlg .db{padding:16px;overflow:auto;display:flex;flex-direction:column;gap:14px;line-height:1.5}
+.dlg .df{padding:10px 16px;border-top:1px solid var(--bd);display:flex;justify-content:flex-end;gap:8px;background:var(--surface2)}
+.toast{position:fixed;bottom:32px;left:50%;transform:translateX(-50%);background:rgba(29,45,62,.95);color:#fff;padding:12px 18px;border-radius:var(--rad2);font-size:14px;z-index:300;box-shadow:var(--sh2);max-width:90vw}
+.busy{position:fixed;inset:44px 0 0 0;background:rgba(247,247,247,.85);z-index:45;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:var(--tx2)}
+.spin{width:40px;height:40px;border-radius:50%;border:3px solid var(--brand-bg);border-top-color:var(--brand);animation:sp 0.9s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.prog{width:280px;height:4px;background:var(--bd);border-radius:2px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--brand);transition:width .2s}
+.msgstrip{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:var(--rad);font-size:14px;border:1px solid}
+.msgstrip.info{background:var(--info-bg);border-color:#a6cff5}
+.msgstrip.warn{background:var(--crit-bg);border-color:#f5c8a3}
+.msgstrip.neg{background:var(--neg-bg);border-color:#f5a3a3}
+.msgstrip svg{margin-top:2px}
+
+/* ---------- Login ---------- */
+.login{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#354a5f 0%,#22313f 60%,#1b2733 100%);padding:16px}
+.login .card{background:var(--surface);border-radius:12px;box-shadow:var(--sh2);width:min(460px,100%);padding:32px}
+.login h1{font-size:22px;font-weight:300;margin-bottom:4px}
+.login p{color:var(--tx2);font-size:14px;line-height:1.5}
+.login .fld{margin-top:20px}
+.login .row{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;color:var(--tx2)}
+.login .btn.emph{width:100%;justify-content:center;height:36px;margin-top:20px}
+.login .brandrow{display:flex;align-items:center;gap:10px;margin-bottom:20px;color:var(--tx2);font-size:12px;text-transform:uppercase;letter-spacing:1px}
+
+@media (max-width:900px){
+  .sidenav{width:52px} .sidenav .sec,.sidenav a.ni span,.sidenav a.ni .cnt{display:none}
+  .content{margin-left:52px}
+  .shell .apptitle small,.sync{display:none}
+  .grid2{grid-template-columns:1fr}
+  .dp-head,.dp-body,.op-head,.lp{padding-left:12px;padding-right:12px}
+}
+@media print{.shell,.sidenav,.anchor,.dp-actions,.fbar{display:none!important}.content{margin:0}.tool{padding:0}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div id="tt" class="tt hidden"></div>
+
+<script>
+"use strict";
+/* ================================================================
+   Configuração
+   ================================================================ */
+const API = 'https://api2.ploomes.com';
+const LS_KEY = 'lscrm.userkey', LS_ME = 'lscrm.me', LS_NAV = 'lscrm.nav';
+const PAGE = 1000;
+
+const S = {
+  key: localStorage.getItem(LS_KEY) || sessionStorage.getItem(LS_KEY) || '',
+  me: Number(localStorage.getItem(LS_ME)) || null,
+  d: null,          // snapshot de dados
+  at: null,         // momento da sincronização
+  m: {},            // mapas derivados
+  ui: {},           // estado das telas (filtros, ordenação...)
+  syncing: false,
+};
+
+/* ================================================================
+   Utilidades
+   ================================================================ */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const nf0 = new Intl.NumberFormat('pt-BR', {maximumFractionDigits: 0});
+const nf2 = new Intl.NumberFormat('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const brl = v => 'R$ ' + nf2.format(v || 0);
+function compact(v) {
+  v = v || 0; const a = Math.abs(v);
+  if (a >= 1e9) return [nf1(v / 1e9), 'bi'];
+  if (a >= 1e6) return [nf1(v / 1e6), 'mi'];
+  if (a >= 1e4) return [nf1(v / 1e3), 'mil'];
+  return [nf0.format(v), ''];
+}
+function nf1(v) { return new Intl.NumberFormat('pt-BR', {maximumFractionDigits: Math.abs(v) >= 100 ? 0 : 1}).format(v); }
+const brlC = v => { const [n, u] = compact(v); return `R$ ${n}${u ? ' ' + u : ''}`; };
+const dt = s => s ? new Date(s) : null;
+const fdate = s => s ? new Date(s).toLocaleDateString('pt-BR') : '—';
+const fdatetime = s => s ? new Date(s).toLocaleString('pt-BR', {dateStyle: 'short', timeStyle: 'short'}) : '—';
+const today0 = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+const daysAgo = n => new Date(Date.now() - n * 864e5);
+const initials = n => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+function rel(at) {
+  if (!at) return '';
+  const m = Math.round((Date.now() - at) / 60000);
+  if (m < 1) return 'agora'; if (m < 60) return `há ${m} min`;
+  const h = Math.round(m / 60); if (h < 24) return `há ${h} h`;
+  return `em ${fdatetime(at)}`;
+}
+function fmtDoc(r) {
+  r = String(r || '').replace(/\D/g, '');
+  if (r.length === 14) return r.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
+  if (r.length === 11) return r.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4');
+  return r || '—';
+}
+const groupBy = (arr, k) => { const m = new Map(); for (const x of arr) { const v = x[k]; if (v == null) continue; if (!m.has(v)) m.set(v, []); m.get(v).push(x); } return m; };
+const sum = (arr, f) => arr.reduce((a, x) => a + (f(x) || 0), 0);
+
+/* ícones (traço simples, 24x24) */
+const IC = {
+  menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
+  home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+  deal:'<path d="M3 7h18v13H3z"/><path d="M8 7V4h8v3"/><path d="M3 12h18"/>',
+  kanban:'<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="10" rx="1"/><rect x="17" y="4" width="4" height="13" rx="1"/>',
+  contacts:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 010 7M18 14.8c2 .7 3.2 2.5 3.6 5.2"/>',
+  building:'<path d="M4 21V5l8-2v18M12 8h8v13M4 21h17"/><path d="M7 8h2M7 12h2M7 16h2M15 12h2M15 16h2"/>',
+  person:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.4 4.2-6.5 8-6.5s7 2.1 8 6.5"/>',
+  quote:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13h7M9 17h5"/>',
+  order:'<path d="M3 4h2l2.4 11h11L21 7H6.2"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/>',
+  task:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 12l3 3 5-6"/>',
+  chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  search:'<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
+  refresh:'<path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 4v7h-7"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>',
+  logout:'<path d="M15 4h4v16h-4"/><path d="M10 8l-4 4 4 4"/><path d="M6 12h10"/>',
+  ok:'<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>',
+  warn:'<path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17.5v.5"/>',
+  err:'<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  chev:'<path d="M9 6l6 6-6 6"/>',
+  down:'<path d="M6 9l6 6 6-6"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  note:'<path d="M4 5h16v11H9l-5 4z"/>',
+  phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2"/>',
+  mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+  pin:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.5a3.5 3.5 0 010 7M18 14.8c2 .7 3.2 2.5 3.6 5.2"/>',
+  pdf:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/>',
+  download:'<path d="M12 4v11M7 10l5 5 5-5M4 20h16"/>',
+  move:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+  visit:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  meet:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.5a3.5 3.5 0 010 7M18 14.8c2 .7 3.2 2.5 3.6 5.2"/>',
+  whats:'<path d="M4 20l1.3-4A8 8 0 1112 20a8 8 0 01-4-1.1z"/><path d="M9 9.5c.3 2.2 2.3 4.2 4.5 4.5l1-1.2"/>',
+};
+const icon = (n, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC[n] || ''}</svg>`;
+const TASK_IC = {1: 'note', 2: 'visit', 3: 'phone', 4: 'mail', 5: 'meet', 6: 'phone', 7: 'whats'};
+
+/* ================================================================
+   API Ploomes
+   ================================================================ */
+async function api(path, {method = 'GET', body} = {}) {
+  let r;
+  try {
+    r = await fetch(`${API}/${path}`, {
+      method,
+      headers: {'User-Key': S.key, ...(body ? {'Content-Type': 'application/json'} : {})},
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch (e) { throw new Error('Não foi possível falar com a API do Ploomes (rede/bloqueio do navegador).'); }
+  if (!r.ok) {
+    let msg = '';
+    try { const j = await r.json(); msg = j?.error?.message || j?.Message || j?.message || ''; } catch {}
+    const err = new Error(r.status === 401 ? 'Chave de integração (User-Key) inválida ou expirada.'
+      : r.status === 403 ? 'Sem permissão no Ploomes para esta ação. A chave usada pode ser somente leitura.'
+      : r.status === 429 ? 'Limite de requisições do Ploomes atingido. Aguarde um minuto e tente de novo.'
+      : `Erro ${r.status} do Ploomes${msg ? ': ' + msg : ''}`);
+    err.status = r.status; throw err;
+  }
+  const t = r.status === 204 ? '' : await r.text();
+  return t ? JSON.parse(t) : null;
+}
+async function apiAll(path, onPage) {
+  const out = []; let skip = 0;
+  const sep = path.includes('?') ? '&' : '?';
+  for (;;) {
+    const j = await api(`${path}${sep}$top=${PAGE}&$skip=${skip}`);
+    out.push(...j.value); onPage && onPage(j.value.length);
+    if (j.value.length < PAGE) break;
+    skip += PAGE;
+  }
+  return out;
+}
+
+const QUERIES = {
+  account:     ['Account?$select=Name,LogoUrl', 1],
+  users:       ['Users?$select=Id,Name,Email,AvatarUrl'],
+  pipelines:   ['Deals@Pipelines?$select=Id,Name&$expand=Stages($select=Id,Name,Ordination)'],
+  lossReasons: ['Deals@LossReasons?$select=Id,Name'],
+  origins:     ['Contacts@Origins?$select=Id,Name'],
+  cStatus:     ['Contacts@Status?$select=Id,Name'],
+  relations:   ['Contacts@Relationships?$select=Id,Name'],
+  lines:       ['Contacts@LinesOfBusiness?$select=Id,Name'],
+  taskTypes:   ['Tasks@Types?$select=Id,Name,Color'],
+  orderStages: ['Orders@Stages?$select=Id,Name'],
+  deals:       ['Deals?$select=Id,Title,DealNumber,ContactId,ContactName,PersonId,PersonName,PipelineId,StageId,StatusId,OwnerId,OriginId,LossReasonId,Amount,StartDate,FinishDate,CreateDate,LastUpdateDate,DaysInStage,FirstTaskDate,HasScheduledTasks,LastQuoteId'],
+  contacts:    ['Contacts?$select=Id,Name,LegalName,TypeId,Register,StatusId,RelationshipId,LineOfBusinessId,OwnerId,OriginId,Email,CompanyId,CreateDate,LastUpdateDate,CNAEName,StreetAddress,Neighborhood,ZipCode,Note&$expand=City($select=Name),State($select=Short),Phones($select=PhoneNumber)'],
+  quotes:      ['Quotes?$select=Id,QuoteNumber,ReviewNumber,Title,ContactId,ContactName,DealId,OwnerId,Date,ExpirationDate,Amount,DocumentUrl,ApprovalStatusId&$filter=LastReview eq true'],
+  orders:      ['Orders?$select=Id,OrderNumber,ContactId,ContactName,DealId,StageId,Amount,OwnerId,Date,DocumentUrl'],
+  tasks:       ['Tasks?$select=Id,Title,Description,TypeId,ContactId,ContactName,DealId,OwnerId,DateTime,NoTime,Finished,FinishDate'],
+  interactions:['InteractionRecords?$select=Id,ContactId,DealId,Date,TypeId,Content,CreatorId'],
+};
+
+async function syncAll(showBusy) {
+  if (S.syncing) return; S.syncing = true;
+  const names = Object.keys(QUERIES); let done = 0;
+  const tick = () => { done++; const p = $('#busyprog'); if (p) p.style.width = Math.min(100, done / names.length * 100) + '%'; };
+  if (showBusy) busy(true, 'Lendo dados do Ploomes…');
+  updateSync('Sincronizando…');
+  try {
+    const d = {};
+    // 4 requisições em paralelo para respeitar o limite de taxa do Ploomes
+    const queue = [...names];
+    async function worker() {
+      while (queue.length) {
+        const n = queue.shift(); const [q, single] = QUERIES[n];
+        d[n] = single ? (await api(q)).value[0] : await apiAll(q);
+        tick();
+      }
+    }
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    S.d = d; S.at = Date.now();
+    derive();
+    await idbSet('snapshot', {at: S.at, d});
+    toast('Dados atualizados a partir do Ploomes.');
+  } catch (e) {
+    if (e.status === 401) { logout(true); dialogMsg('Não foi possível conectar', e.message, 'neg'); return; }
+    dialogMsg('Falha ao sincronizar', e.message, 'neg');
+  } finally {
+    S.syncing = false; busy(false); updateSync(); if (S.d) render();
+  }
+}
+
+/* cache local (IndexedDB) — fica só neste navegador */
+function idb() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('lscrm', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+}
+async function idbGet(k) { try { const db = await idb(); return await new Promise(r => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => r(q.result); q.onerror = () => r(null); }); } catch { return null; } }
+async function idbSet(k, v) { try { const db = await idb(); await new Promise(r => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = r; t.onerror = r; }); } catch {} }
+async function idbClear() { try { const db = await idb(); await new Promise(r => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').clear(); t.oncomplete = r; t.onerror = r; }); } catch {} }
+
+/* ================================================================
+   Dados derivados
+   ================================================================ */
+function derive() {
+  const d = S.d, m = S.m = {};
+  const byId = a => new Map((a || []).map(x => [x.Id, x]));
+  m.users = byId(d.users); m.lossReasons = byId(d.lossReasons); m.origins = byId(d.origins);
+  m.cStatus = byId(d.cStatus); m.relations = byId(d.relations); m.lines = byId(d.lines);
+  m.taskTypes = byId(d.taskTypes); m.orderStages = byId(d.orderStages);
+  m.contacts = byId(d.contacts); m.deals = byId(d.deals);
+  // etapas
+  m.stages = new Map(); m.stageList = {};
+  for (const p of d.pipelines || []) {
+    const st = [...(p.Stages || [])].sort((a, b) => a.Ordination - b.Ordination);
+    const iClose = st.findIndex(s => /fechamento/i.test(s.Name));
+    st.forEach((s, i) => { s.idx = i; s.pipelineId = p.Id; s.post = iClose >= 0 && i > iClose; m.stages.set(s.Id, s); });
+    m.stageList[p.Id] = st;
+  }
+  m.pipeline = (d.pipelines || [])[0];
+  m.dealsByContact = groupBy(d.deals, 'ContactId');
+  m.quotesByDeal = groupBy(d.quotes, 'DealId'); m.quotesByContact = groupBy(d.quotes, 'ContactId');
+  m.ordersByDeal = groupBy(d.orders, 'DealId'); m.ordersByContact = groupBy(d.orders, 'ContactId');
+  m.tasksByDeal = groupBy(d.tasks, 'DealId'); m.tasksByContact = groupBy(d.tasks, 'ContactId');
+  m.intByDeal = groupBy(d.interactions, 'DealId'); m.intByContact = groupBy(d.interactions, 'ContactId');
+  m.people = groupBy(d.contacts.filter(c => c.TypeId === 2), 'CompanyId');
+  // donos que realmente têm carteira (evita listar robôs/integrações nos filtros)
+  const owners = new Set([...d.deals, ...d.contacts, ...d.tasks, ...d.quotes].map(x => x.OwnerId).filter(Boolean));
+  m.owners = d.users.filter(u => owners.has(u.Id) && !/@ploomes\.com$/i.test(u.Email || '')).sort((a, b) => a.Name.localeCompare(b.Name));
+}
+const userName = id => S.m.users.get(id)?.Name || '—';
+const stageName = id => S.m.stages.get(id)?.Name || '—';
+function dealStatus(dl) {
+  if (dl.StatusId === 2) return ['pos', 'Ganho', 'ok'];
+  if (dl.StatusId === 3) return ['neg', 'Perdido', 'err'];
+  const st = S.m.stages.get(dl.StageId);
+  if (st?.post) return ['info', 'Pós-venda', 'info'];
+  return ['neu', 'Em aberto', 'clock'];
+}
+const os = ([c, t, ic], inv) => `<span class="os ${c}${inv ? ' inv' : ''}">${icon(ic)}${esc(t)}</span>`;
+function contactStatus(c) {
+  const n = S.m.cStatus.get(c.StatusId)?.Name || '';
+  const cls = /ativo/i.test(n) && !/inativo/i.test(n) ? 'pos' : /prospec/i.test(n) ? 'info' : /inativo/i.test(n) ? 'neg' : 'neu';
+  return n ? os([cls, n, cls === 'pos' ? 'ok' : cls === 'neg' ? 'err' : 'info']) : '—';
+}
+function taskState(t) {
+  if (t.Finished) return ['pos', 'Concluída', 'ok'];
+  const due = dt(t.DateTime); if (!due) return ['neu', 'Sem data', 'clock'];
+  const t0 = today0(), t1 = new Date(+t0 + 864e5);
+  if (due < t0) return ['neg', 'Atrasada', 'warn'];
+  if (due < t1) return ['crit', 'Hoje', 'clock'];
+  return ['info', 'Agendada', 'clock'];
+}
+const amountHTML = v => { const [n, u] = compact(v); return `<span class="on" title="${esc(brl(v))}"><b>${n}</b>${u ? `<small>${u}</small>` : ''}<small>BRL</small></span>`; };
+const ownerCell = id => { const u = S.m.users.get(id); return u ? `<span style="display:inline-flex;align-items:center;gap:8px">${avatar(u, 'sm')}${esc(u.Name)}</span>` : '—'; };
+const avatar = (u, cls = '') => `<span class="avatar ${cls}">${esc(initials(u?.Name))}${u?.AvatarUrl ? `<img src="${esc(u.AvatarUrl)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>`;
+
+/* ================================================================
+   UI genérica: toast, diálogos, tooltip, busy
+   ================================================================ */
+function toast(msg) {
+  $$('.toast').forEach(x => x.remove());
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), 3200);
+}
+function busy(on, msg) {
+  let b = $('#busy');
+  if (!on) { b && b.remove(); return; }
+  if (!b) { b = document.createElement('div'); b.id = 'busy'; b.className = 'busy'; document.body.appendChild(b); }
+  b.innerHTML = `<div class="spin"></div><div>${esc(msg)}</div><div class="prog"><i id="busyprog" style="width:0"></i></div>`;
+}
+function dialog({title, body, kind = '', buttons = [{label: 'Fechar'}], onOpen}) {
+  return new Promise(res => {
+    const o = document.createElement('div'); o.className = 'ovl';
+    o.innerHTML = `<div class="dlg" role="dialog" aria-modal="true"><div class="dh ${kind}">${kind === 'neg' ? icon('err') : kind === 'pos' ? icon('ok') : ''}<span>${esc(title)}</span></div>
+      <div class="db">${body}</div><div class="df">${buttons.map((b, i) => `<button class="btn ${b.emph ? 'emph' : 'ghost'}" data-i="${i}">${esc(b.label)}</button>`).join('')}</div></div>`;
+    document.body.appendChild(o);
+    const close = v => { o.remove(); document.removeEventListener('keydown', kd); res(v); };
+    const kd = e => { if (e.key === 'Escape') close(null); };
+    document.addEventListener('keydown', kd);
+    o.addEventListener('click', async e => {
+      if (e.target === o) return close(null);
+      const b = e.target.closest('[data-i]'); if (!b) return;
+      const def = buttons[+b.dataset.i];
+      if (def.action) {
+        b.disabled = true;
+        try { const v = await def.action(o); if (v !== false) close(v ?? true); }
+        catch (err) { b.disabled = false; showErrIn(o, err.message); }
+      } else close(def.value ?? null);
+    });
+    onOpen && onOpen(o);
+    const f = $('input,textarea,select', o); f && f.focus();
+  });
+}
+function showErrIn(o, msg) {
+  let s = $('.msgstrip.neg', o);
+  if (!s) { s = document.createElement('div'); s.className = 'msgstrip neg'; $('.db', o).prepend(s); }
+  s.innerHTML = `${icon('err')}<div>${esc(msg)}</div>`;
+}
+const dialogMsg = (title, msg, kind) => dialog({title, kind, body: `<div>${esc(msg)}</div>`});
+
+const TT = $('#tt');
+document.addEventListener('mouseover', e => {
+  const el = e.target.closest('[data-tt]');
+  if (!el) { TT.classList.add('hidden'); return; }
+  TT.innerHTML = el.dataset.tt; TT.classList.remove('hidden');
+});
+document.addEventListener('mousemove', e => {
+  if (TT.classList.contains('hidden')) return;
+  const w = TT.offsetWidth, h = TT.offsetHeight;
+  let x = e.clientX + 14, y = e.clientY + 14;
+  if (x + w > innerWidth - 8) x = e.clientX - w - 14;
+  if (y + h > innerHeight - 8) y = e.clientY - h - 14;
+  TT.style.left = x + 'px'; TT.style.top = y + 'px';
+});
+
+/* ================================================================
+   Shell (cabeçalho + navegação lateral)
+   ================================================================ */
+const NAV = [
+  ['', 'home', 'Início'],
+  '#Vendas',
+  ['deals', 'deal', 'Negócios', () => S.d.deals.filter(x => x.StatusId === 1).length],
+  ['pipeline', 'kanban', 'Funil de vendas'],
+  ['quotes', 'quote', 'Cotações', () => S.d.quotes.length],
+  ['orders', 'order', 'Pedidos', () => S.d.orders.length],
+  '#Relacionamento',
+  ['contacts', 'contacts', 'Clientes', () => S.d.contacts.filter(c => c.TypeId === 1).length],
+  ['tasks', 'task', 'Tarefas', () => S.d.tasks.filter(t => !t.Finished && (!S.me || t.OwnerId === S.me)).length],
+  '#Gestão',
+  ['analytics', 'chart', 'Análises'],
+];
+function shell(inner, route) {
+  const acc = S.d.account || {};
+  const me = S.m.users.get(S.me);
+  const top = route.split('/')[0];
+  const nav = NAV.map(n => typeof n === 'string' ? `<div class="sec">${esc(n.slice(1))}</div>`
+    : `<a class="ni ${top === n[0] || (top === 'deal' && n[0] === 'deals') || (top === 'contact' && n[0] === 'contacts') ? 'act' : ''}" href="#/${n[0]}" title="${esc(n[2])}">${icon(n[1])}<span>${esc(n[2])}</span>${n[3] ? `<span class="cnt">${nf0.format(n[3]())}</span>` : ''}</a>`).join('');
+  return `
+  <header class="shell">
+    <button class="sbtn" id="navtoggle" title="Recolher menu">${icon('menu')}</button>
+    ${acc.LogoUrl ? `<a class="logo" href="#/" title="Início"><img src="${esc(acc.LogoUrl)}" alt="${esc(acc.Name || '')}"></a>` : ''}
+    <a class="apptitle" href="#/" style="color:#fff;text-decoration:none">CRM Comercial<small>${esc(acc.Name || '')}</small></a>
+    <div class="spacer"></div>
+    <div class="ssearch">
+      <input id="gsearch" placeholder="Buscar negócios e clientes" autocomplete="off" aria-label="Busca global">
+      ${icon('search')}
+      <div class="spop hidden" id="gpop"></div>
+    </div>
+    <span class="sync" id="syncinfo"></span>
+    <button class="sbtn" id="btnsync" title="Atualizar dados do Ploomes">${icon('refresh')}</button>
+    <button class="sbtn" id="btnme" title="${esc(me?.Name || 'Configurações')}">${me ? avatar(me) : `<span class="avatar">${icon('person')}</span>`}</button>
+  </header>
+  <div class="tool">
+    <nav class="sidenav" aria-label="Navegação">
+      <div class="nav">${nav}</div>
+      <div class="foot"><a class="ni ${top === 'settings' ? 'act' : ''}" href="#/settings" title="Configurações">${icon('gear')}<span>Configurações</span></a></div>
+    </nav>
+    <main class="content" id="content">${inner}</main>
+  </div>`;
+}
+function updateSync(txt) { const el = $('#syncinfo'); if (el) el.textContent = txt || (S.at ? `Atualizado ${rel(S.at)}` : ''); }
+setInterval(() => updateSync(S.syncing ? 'Sincronizando…' : ''), 30000);
+
+function bindShell() {
+  $('#navtoggle').onclick = () => { document.body.classList.toggle('nav-collapsed'); localStorage.setItem(LS_NAV, document.body.classList.contains('nav-collapsed') ? '1' : ''); };
+  $('#btnsync').onclick = () => syncAll(false);
+  $('#btnme').onclick = () => location.hash = '#/settings';
+  updateSync(S.syncing ? 'Sincronizando…' : '');
+  // busca global
+  const inp = $('#gsearch'), pop = $('#gpop'); let sel = 0, items = [];
+  const draw = () => {
+    const q = norm(inp.value.trim());
+    if (q.length < 2) { pop.classList.add('hidden'); return; }
+    const deals = S.d.deals.filter(x => norm(`${x.Title} ${x.ContactName} ${x.DealNumber}`).includes(q)).slice(0, 6);
+    const cts = S.d.contacts.filter(x => norm(`${x.Name} ${x.LegalName} ${x.Register}`).includes(q)).slice(0, 6);
+    items = [...deals.map(x => `#/deal/${x.Id}`), ...cts.map(x => `#/contact/${x.Id}`)];
+    sel = 0; let i = 0;
+    pop.innerHTML = (deals.length ? `<div class="grp">Negócios</div>` + deals.map(x => `<div class="it ${i++ === 0 ? 'act' : ''}" data-h="#/deal/${x.Id}"><b>${esc(x.Title)}</b><span>#${x.DealNumber} · ${esc(x.ContactName || '')} · ${esc(stageName(x.StageId))}</span></div>`).join('') : '')
+      + (cts.length ? `<div class="grp">Clientes</div>` + cts.map(x => `<div class="it ${i++ === 0 ? 'act' : ''}" data-h="#/contact/${x.Id}"><b>${esc(x.Name)}</b><span>${x.TypeId === 1 ? 'Empresa' : 'Pessoa'}${x.City ? ' · ' + esc(x.City.Name) + (x.State ? '/' + esc(x.State.Short) : '') : ''}</span></div>`).join('') : '')
+      || `<div class="empty">Nada encontrado para “${esc(inp.value)}”.</div>`;
+    pop.classList.remove('hidden');
+  };
+  inp.addEventListener('input', draw);
+  inp.addEventListener('focus', draw);
+  inp.addEventListener('blur', () => setTimeout(() => pop.classList.add('hidden'), 150));
+  inp.addEventListener('keydown', e => {
+    const its = $$('.it', pop);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault(); if (!its.length) return;
+      sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + its.length) % its.length;
+      its.forEach((x, i) => x.classList.toggle('act', i === sel));
+    } else if (e.key === 'Enter' && items[sel]) { location.hash = items[sel]; inp.value = ''; inp.blur(); }
+    else if (e.key === 'Escape') inp.blur();
+  });
+  pop.addEventListener('mousedown', e => { const it = e.target.closest('[data-h]'); if (it) { location.hash = it.dataset.h; inp.value = ''; } });
+}
+
+/* ================================================================
+   Componente: List Report (barra de filtros + tabela)
+   ================================================================ */
+function listReport(cfg) {
+  const st = S.ui[cfg.id] ||= {f: {...(cfg.defaults || {})}, sort: cfg.sort || null, limit: 100};
+  const rows = cfg.rows(st.f);
+  if (st.sort) {
+    const col = cfg.columns.find(c => c.key === st.sort.key);
+    if (col) {
+      const v = col.sortVal || (r => r[col.key]); const dir = st.sort.dir;
+      const coll = new Intl.Collator('pt-BR', {sensitivity: 'base', ignorePunctuation: true, numeric: true});
+      rows.sort((a, b) => {
+        const x = v(a), y = v(b);
+        if (x == null || y == null || x === '' || y === '') return (x == null || x === '') - (y == null || y === '');
+        return dir * (typeof x === 'string' && typeof y === 'string' && !/^\d{4}-\d\d-\d\dT/.test(x) ? coll.compare(x, y) : x < y ? -1 : x > y ? 1 : 0);
+      });
+    }
+  }
+  const shown = rows.slice(0, st.limit);
+  const filt = cfg.filters.map(f => {
+    if (f.type === 'search') return `<div class="fld grow"><label>${esc(f.label)}</label><input class="inp" data-f="${f.id}" value="${esc(st.f[f.id] || '')}" placeholder="${esc(f.ph || 'Pesquisar')}"></div>`;
+    const opts = f.options();
+    return `<div class="fld"><label>${esc(f.label)}</label><select class="sel" data-f="${f.id}"><option value="">Todos</option>${opts.map(([v, t]) => `<option value="${esc(v)}" ${String(st.f[f.id] ?? '') === String(v) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>`;
+  }).join('');
+  const head = cfg.columns.map(c => `<th class="${c.align === 'r' ? 'r' : ''}" data-sort="${c.key}" style="${c.w ? 'width:' + c.w : ''}">${esc(c.label)}${st.sort?.key === c.key ? `<span class="so">${st.sort.dir > 0 ? '▲' : '▼'}</span>` : ''}</th>`).join('') + '<th class="nav"></th>';
+  const body = shown.map(r => `<tr data-h="${esc(cfg.href(r))}">${cfg.columns.map(c => `<td class="${c.align === 'r' ? 'r' : ''}">${c.render ? c.render(r) : esc(r[c.key])}</td>`).join('')}<td class="nav">${icon('chev')}</td></tr>`).join('');
+  return `
+  <div class="dp-head">
+    <div class="dp-title"><div class="variant">${esc(cfg.title)} <small>Padrão</small></div><div class="dp-actions">${cfg.actions || ''}</div></div>
+    <div class="fbar" id="fbar-${cfg.id}">${filt}<div class="fbtns"><button class="btn ghost" data-clear>Limpar filtros</button></div></div>
+  </div>
+  <div class="dp-body">
+    ${cfg.above || ''}
+    <div class="panel">
+      <div class="ph"><h3>${esc(cfg.entity)} <small>(${nf0.format(rows.length)})</small></h3>${cfg.summary ? `<span class="on" style="color:var(--tx2);font-size:13px">${cfg.summary(rows)}</span>` : ''}<button class="btn ghost" data-csv title="Exportar para Excel (CSV)">${icon('download')}Exportar</button></div>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>
+      ${rows.length ? '' : `<div class="nodata">Nenhum registro com esses filtros.</div>`}
+      ${rows.length > shown.length ? `<button class="tbl-more" data-more>Mais<small>[ ${shown.length} de ${rows.length} ]</small></button>` : ''}
+    </div>
+  </div>`;
+}
+function bindList(cfg, rerender) {
+  const st = S.ui[cfg.id]; const root = $('#content');
+  let tmr;
+  $$('[data-f]', root).forEach(el => {
+    el.addEventListener(el.tagName === 'INPUT' ? 'input' : 'change', () => {
+      st.f[el.dataset.f] = el.value; st.limit = 100;
+      clearTimeout(tmr);
+      tmr = setTimeout(() => { const foc = el.tagName === 'INPUT' ? el.dataset.f : null; const pos = el.selectionStart; rerender(); if (foc) { const n = $(`[data-f="${foc}"]`); n.focus(); n.setSelectionRange(pos, pos); } }, el.tagName === 'INPUT' ? 220 : 0);
+    });
+  });
+  $('[data-clear]', root).onclick = () => { st.f = {}; st.limit = 100; rerender(); };
+  $$('th[data-sort]', root).forEach(th => th.onclick = () => {
+    const k = th.dataset.sort; st.sort = st.sort?.key === k ? {key: k, dir: -st.sort.dir} : {key: k, dir: 1}; rerender();
+  });
+  $$('tbody tr[data-h]', root).forEach(tr => tr.onclick = () => location.hash = tr.dataset.h);
+  const more = $('[data-more]', root); if (more) more.onclick = () => { st.limit += 200; rerender(); };
+  $('[data-csv]', root).onclick = () => exportCSV(cfg, cfg.rows(st.f));
+}
+function exportCSV(cfg, rows) {
+  const cols = cfg.columns;
+  const txt = v => String(v ?? '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const lines = [cols.map(c => c.label).join(';')].concat(rows.map(r => cols.map(c => {
+    let v = c.csv ? c.csv(r) : c.render ? txt(c.render(r)) : r[c.key];
+    if (typeof v === 'number') v = String(v).replace('.', ',');
+    v = String(v ?? '');
+    return /[;"\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+  }).join(';')));
+  const blob = new Blob(['﻿' + lines.join('\r\n')], {type: 'text/csv;charset=utf-8'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `${cfg.id}_${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/* opções de filtros */
+const optOwners = () => S.m.owners.map(u => [u.Id, u.Name]);
+const optStages = () => (S.m.stageList[S.m.pipeline?.Id] || []).map(s => [s.Id, s.Name]);
+
+/* ================================================================
+   Tela: Início (launchpad)
+   ================================================================ */
+function vHome() {
+  const d = S.d, m = S.m, t0 = today0();
+  const mine = x => !S.me || x.OwnerId === S.me;
+  const open = d.deals.filter(x => x.StatusId === 1 && mine(x));
+  const com = open.filter(x => !m.stages.get(x.StageId)?.post);
+  const post = open.filter(x => m.stages.get(x.StageId)?.post);
+  const new30 = d.deals.filter(x => mine(x) && dt(x.CreateDate) >= daysAgo(30));
+  const lost90 = d.deals.filter(x => mine(x) && x.StatusId === 3 && dt(x.FinishDate || x.LastUpdateDate) >= daysAgo(90));
+  const mStart = new Date(t0.getFullYear(), t0.getMonth(), 1);
+  const qMonth = d.quotes.filter(x => mine(x) && dt(x.Date) >= mStart);
+  const oMonth = d.orders.filter(x => mine(x) && dt(x.Date) >= mStart);
+  const pend = d.tasks.filter(x => !x.Finished && mine(x));
+  const late = pend.filter(x => dt(x.DateTime) < t0);
+  const todayT = pend.filter(x => { const v = dt(x.DateTime); return v >= t0 && v < new Date(+t0 + 864e5); });
+  const stale = com.filter(x => (x.DaysInStage || 0) > 15);
+  const activeC = d.contacts.filter(c => c.TypeId === 1 && /^ativo/i.test(m.cStatus.get(c.StatusId)?.Name || ''));
+  const me = m.users.get(S.me);
+  const hr = new Date().getHours();
+  const tile = (href, th, ts, value, unit, cls, ic, tf) => `<a class="tile" href="${href}"><div class="th">${esc(th)}</div><div class="ts">${esc(ts)}</div><div class="tc"><span class="tv ${cls || ''}">${value}</span><span class="tu">${esc(unit || '')}</span><span class="ti">${icon(ic)}</span></div><div class="tf">${esc(tf || '')}</div></a>`;
+  const [cv, cu] = compact(sum(com, x => x.Amount));
+  const [ov, ou] = compact(sum(oMonth, x => x.Amount));
+  const [qv, qu] = compact(sum(qMonth, x => x.Amount));
+  const upcoming = [...late, ...todayT].sort((a, b) => dt(a.DateTime) - dt(b.DateTime)).slice(0, 7);
+  const recent = [...d.deals].filter(mine).sort((a, b) => dt(b.LastUpdateDate) - dt(a.LastUpdateDate)).slice(0, 7);
+  const scope = S.me ? 'Minha carteira' : 'Toda a equipe';
+  return `<div class="lp">
+    <div class="lp-hello">${hr < 12 ? 'Bom dia' : hr < 18 ? 'Boa tarde' : 'Boa noite'}${me ? ', ' + esc(me.Name.split(' ')[0]) : ''}
+      <small>${esc(scope)} · ${S.me ? '' : 'defina “Meu usuário” em Configurações para ver só a sua carteira · '}dados do Ploomes ${esc(rel(S.at))}</small></div>
+    <div class="lp-grp">Vendas</div>
+    <div class="tiles">
+      ${tile('#/deals', 'Pipeline comercial', `${com.length} negócios em aberto`, cv, cu ? cu + ' BRL' : 'BRL', '', 'deal', 'Até a etapa Fechamento')}
+      ${tile('#/pipeline', 'Funil de vendas', 'Quadro por etapa', nf0.format(open.length), 'negócios', '', 'kanban', `${post.length} em pós-venda / implantação`)}
+      ${tile('#/deals', 'Novos negócios', 'Últimos 30 dias', nf0.format(new30.length), '', 'pos', 'plus', brlC(sum(new30, x => x.Amount)))}
+      ${tile('#/deals', 'Parados há +15 dias', 'Fase comercial', nf0.format(stale.length), '', stale.length ? 'crit' : '', 'clock', 'Precisam de follow-up')}
+      ${tile('#/deals', 'Perdidos', 'Últimos 90 dias', nf0.format(lost90.length), '', lost90.length ? 'neg' : '', 'err', brlC(sum(lost90, x => x.Amount)))}
+    </div>
+    <div class="lp-grp">Propostas e pedidos</div>
+    <div class="tiles">
+      ${tile('#/quotes', 'Cotações', 'Emitidas neste mês', nf0.format(qMonth.length), '', '', 'quote', `${qv}${qu ? ' ' + qu : ''} BRL cotados`)}
+      ${tile('#/orders', 'Pedidos', 'Fechados neste mês', ov, ou ? ou + ' BRL' : 'BRL', 'pos', 'order', `${oMonth.length} pedidos`)}
+    </div>
+    <div class="lp-grp">Relacionamento</div>
+    <div class="tiles">
+      ${tile('#/tasks', 'Tarefas atrasadas', scope, nf0.format(late.length), '', late.length ? 'neg' : 'pos', 'task', `${todayT.length} para hoje`)}
+      ${tile('#/contacts', 'Clientes', 'Empresas ativas', nf0.format(activeC.length), '', '', 'building', `${nf0.format(d.contacts.length)} contatos no total`)}
+      ${tile('#/analytics', 'Análises', 'Funil, perdas e equipe', '', '', '', 'chart', 'Indicadores comerciais')}
+    </div>
+    <div class="lp-grp">Minha área de trabalho</div>
+    <div class="lp-cards">
+      <div class="panel"><div class="ph"><h3>Tarefas atrasadas e de hoje <small>(${late.length + todayT.length})</small></h3><a class="btn ghost" href="#/tasks">Ver todas</a></div>
+        <ul class="wl">${upcoming.map(t => `<li data-h="${t.DealId ? '#/deal/' + t.DealId : t.ContactId ? '#/contact/' + t.ContactId : '#/tasks'}">${icon(TASK_IC[t.TypeId] || 'task')}<div class="wt"><b>${esc(t.Title)}</b><span>${esc(t.ContactName || '')} · ${esc(userName(t.OwnerId))}</span></div>${os(taskState(t), true)}<span class="on" style="font-size:12px;color:var(--tx2)">${fdate(t.DateTime)}</span></li>`).join('') || '<li style="cursor:default"><span style="color:var(--tx2)">Nenhuma tarefa pendente. 👏</span></li>'}</ul></div>
+      <div class="panel"><div class="ph"><h3>Negócios movimentados recentemente</h3><a class="btn ghost" href="#/deals">Ver todos</a></div>
+        <ul class="wl">${recent.map(x => `<li data-h="#/deal/${x.Id}">${icon('deal')}<div class="wt"><b>${esc(x.Title)}</b><span>${esc(x.ContactName || '')} · ${esc(stageName(x.StageId))}</span></div>${amountHTML(x.Amount)}</li>`).join('')}</ul></div>
+    </div>
+  </div>`;
+}
+function bindHome() { $$('.wl li[data-h]').forEach(li => li.onclick = () => location.hash = li.dataset.h); }
+
+/* ================================================================
+   Tela: Negócios (list report)
+   ================================================================ */
+function dealsCfg() {
+  return {
+    id: 'deals', title: 'Negócios', entity: 'Negócios',
+    defaults: {status: '1'},
+    filters: [
+      {id: 'q', type: 'search', label: 'Pesquisa', ph: 'Título, cliente ou nº'},
+      {id: 'status', label: 'Status', options: () => [['1', 'Em aberto'], ['2', 'Ganho'], ['3', 'Perdido']]},
+      {id: 'phase', label: 'Fase', options: () => [['com', 'Comercial'], ['post', 'Pós-venda / implantação']]},
+      {id: 'stage', label: 'Etapa', options: optStages},
+      {id: 'owner', label: 'Responsável', options: optOwners},
+      {id: 'origin', label: 'Origem', options: () => S.d.origins.map(o => [o.Id, o.Name])},
+    ],
+    rows: f => {
+      const q = norm(f.q);
+      return S.d.deals.filter(x => (!q || norm(`${x.Title} ${x.ContactName} ${x.PersonName} ${x.DealNumber}`).includes(q))
+        && (!f.status || x.StatusId == f.status) && (!f.stage || x.StageId == f.stage)
+        && (!f.owner || x.OwnerId == f.owner) && (!f.origin || x.OriginId == f.origin)
+        && (!f.phase || (f.phase === 'post') === !!S.m.stages.get(x.StageId)?.post));
+    },
+    sort: {key: 'upd', dir: -1},
+    summary: rows => `Total ${brlC(sum(rows, x => x.Amount))}`,
+    href: r => `#/deal/${r.Id}`,
+    actions: `<a class="btn" href="#/pipeline">${icon('kanban')}Ver como quadro</a>`,
+    columns: [
+      {key: 'DealNumber', label: 'Nº', w: '64px', render: r => `<span style="color:var(--tx2)">${r.DealNumber ?? ''}</span>`},
+      {key: 'Title', label: 'Negócio', render: r => `<div class="t1">${esc(r.Title)}</div><div class="t2">${esc(r.ContactName || '')}${r.PersonName ? ' · ' + esc(r.PersonName) : ''}</div>`, csv: r => r.Title},
+      {key: 'stage', label: 'Etapa', sortVal: r => S.m.stages.get(r.StageId)?.idx, render: r => esc(stageName(r.StageId))},
+      {key: 'owner', label: 'Responsável', sortVal: r => userName(r.OwnerId), render: r => ownerCell(r.OwnerId), csv: r => userName(r.OwnerId)},
+      {key: 'DaysInStage', label: 'Dias na etapa', align: 'r', render: r => { const v = r.DaysInStage || 0; return r.StatusId === 1 && v > 15 && !S.m.stages.get(r.StageId)?.post ? `<span class="os crit">${icon('warn')}${v}</span>` : String(v); }, csv: r => r.DaysInStage},
+      {key: 'Amount', label: 'Valor', align: 'r', render: r => amountHTML(r.Amount), csv: r => r.Amount},
+      {key: 'status', label: 'Status', sortVal: r => r.StatusId, render: r => os(dealStatus(r)), csv: r => dealStatus(r)[1]},
+      {key: 'upd', label: 'Atualizado', sortVal: r => r.LastUpdateDate, render: r => fdate(r.LastUpdateDate)},
+    ],
+  };
+}
+
+/* ================================================================
+   Tela: Funil (kanban)
+   ================================================================ */
+function vPipeline() {
+  const st = S.ui.pipe ||= {owner: S.me || '', q: '', phase: 'com'};
+  const stages = (S.m.stageList[S.m.pipeline?.Id] || []).filter(s => st.phase === 'all' || (st.phase === 'post') === s.post);
+  const q = norm(st.q);
+  const deals = S.d.deals.filter(x => x.StatusId === 1 && (!st.owner || x.OwnerId == st.owner) && (!q || norm(`${x.Title} ${x.ContactName}`).includes(q)));
+  const by = groupBy(deals, 'StageId');
+  const maxV = Math.max(1, ...stages.map(s => sum(by.get(s.Id) || [], x => x.Amount)));
+  const cols = stages.map(s => {
+    const list = (by.get(s.Id) || []).sort((a, b) => (b.Amount || 0) - (a.Amount || 0));
+    const tot = sum(list, x => x.Amount);
+    return `<div class="kcol" data-stage="${s.Id}">
+      <div class="kh"><b>${esc(s.Name)}</b><div class="ks"><span>${list.length} negócio${list.length === 1 ? '' : 's'}</span><span class="on">${brlC(tot)}</span></div><div class="bar"><i style="width:${tot / maxV * 100}%"></i></div></div>
+      <div class="kl">${list.slice(0, 60).map(x => {
+        const late = !s.post && (x.DaysInStage || 0) > 15;
+        return `<div class="kc ${late ? 'crit' : ''}" draggable="true" data-id="${x.Id}">
+          <div class="kt">${esc(x.Title)}</div><div class="kcl">${esc(x.ContactName || '—')}</div>
+          <div class="kf">${amountHTML(x.Amount)}${late ? `<span class="os crit" title="Dias na etapa">${icon('clock')}${x.DaysInStage}d</span>` : `<span style="color:var(--tx2)" title="Dias na etapa">${x.DaysInStage || 0}d</span>`}${avatar(S.m.users.get(x.OwnerId), 'sm').replace('<span class="avatar sm">', `<span class="avatar sm" title="${esc(userName(x.OwnerId))}">`)}</div>
+        </div>`;
+      }).join('')}${list.length > 60 ? `<div class="kmore">+ ${list.length - 60} negócios (use os filtros)</div>` : ''}</div>
+    </div>`;
+  }).join('');
+  return `
+  <div class="dp-head">
+    <div class="dp-title"><div class="variant">Funil de vendas <small>${esc(S.m.pipeline?.Name || '')}</small></div>
+      <div class="dp-actions"><div class="seg" id="phase">${[['com', 'Comercial'], ['post', 'Pós-venda'], ['all', 'Todas as etapas']].map(([v, t]) => `<button data-v="${v}" class="${st.phase === v ? 'on' : ''}">${t}</button>`).join('')}</div><a class="btn" href="#/deals">${icon('deal')}Ver como lista</a></div></div>
+    <div class="fbar">
+      <div class="fld grow"><label>Pesquisa</label><input class="inp" id="kq" value="${esc(st.q)}" placeholder="Título ou cliente"></div>
+      <div class="fld"><label>Responsável</label><select class="sel" id="kown"><option value="">Todos</option>${optOwners().map(([v, t]) => `<option value="${v}" ${st.owner == v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>
+      <div class="fld" style="min-width:auto"><label>&nbsp;</label><span style="font-size:13px;color:var(--tx2);height:32px;display:flex;align-items:center">${deals.length} negócios · ${brlC(sum(deals.filter(x => stages.some(s => s.Id === x.StageId)), x => x.Amount))} · arraste um card para mudar de etapa</span></div>
+    </div>
+  </div>
+  <div class="dp-body"><div class="kb">${cols}</div></div>`;
+}
+function bindPipeline() {
+  const st = S.ui.pipe;
+  let tmr;
+  $('#kq').oninput = e => { st.q = e.target.value; clearTimeout(tmr); tmr = setTimeout(() => { render(); const n = $('#kq'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); };
+  $('#kown').onchange = e => { st.owner = e.target.value; render(); };
+  $$('#phase button').forEach(b => b.onclick = () => { st.phase = b.dataset.v; render(); });
+  let dragId = null, moved = false;
+  $$('.kc').forEach(c => {
+    c.addEventListener('dragstart', e => { dragId = +c.dataset.id; moved = true; c.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', c.dataset.id); });
+    c.addEventListener('dragend', () => { c.classList.remove('dragging'); setTimeout(() => moved = false, 50); });
+    c.addEventListener('click', () => { if (!moved) location.hash = `#/deal/${c.dataset.id}`; });
+  });
+  $$('.kcol').forEach(col => {
+    col.addEventListener('dragover', e => { e.preventDefault(); col.classList.add('over'); });
+    col.addEventListener('dragleave', e => { if (!col.contains(e.relatedTarget)) col.classList.remove('over'); });
+    col.addEventListener('drop', e => {
+      e.preventDefault(); col.classList.remove('over');
+      const id = dragId || +e.dataTransfer.getData('text/plain'); const stage = +col.dataset.stage;
+      const dl = S.m.deals.get(id); if (!dl || dl.StageId === stage) return;
+      moveStage(dl, stage);
+    });
+  });
+}
+
+/* ================================================================
+   Ações de escrita no Ploomes (exigem chave com permissão)
+   ================================================================ */
+async function moveStage(dl, stageId) {
+  const ok = await dialog({
+    title: 'Mover negócio de etapa',
+    body: `<div>Mover <b>${esc(dl.Title)}</b><br>de <b>${esc(stageName(dl.StageId))}</b> para <b>${esc(stageName(stageId))}</b>?</div>
+      <div class="msgstrip info">${icon('info')}<div>A alteração é gravada diretamente no Ploomes.</div></div>`,
+    buttons: [{label: 'Mover', emph: true, action: async () => {
+      await api(`Deals(${dl.Id})`, {method: 'PATCH', body: {StageId: stageId}});
+      dl.StageId = stageId; dl.DaysInStage = 0; dl.LastUpdateDate = new Date().toISOString();
+      await idbSet('snapshot', {at: S.at, d: S.d});
+    }}, {label: 'Cancelar'}],
+  });
+  if (ok) { toast(`“${dl.Title}” agora está em ${stageName(stageId)}.`); render(); }
+}
+async function addInteraction({dealId, contactId}) {
+  const ok = await dialog({
+    title: 'Registrar interação',
+    body: `<div class="fld"><label>Data</label><input class="inp" type="date" id="idate" value="${new Date().toISOString().slice(0, 10)}"></div>
+      <div class="fld"><label>Descrição *</label><textarea class="inp" id="itext" placeholder="O que foi conversado, próximos passos…"></textarea></div>`,
+    buttons: [{label: 'Registrar', emph: true, action: async o => {
+      const text = $('#itext', o).value.trim(); if (!text) throw new Error('Escreva a descrição da interação.');
+      const body = {Content: text, Date: new Date($('#idate', o).value + 'T12:00:00').toISOString()};
+      if (contactId) body.ContactId = contactId; if (dealId) body.DealId = dealId;
+      const r = await api('InteractionRecords', {method: 'POST', body});
+      const rec = r?.value?.[0] || {Id: Date.now(), ...body, CreatorId: S.me};
+      S.d.interactions.push(rec); derive(); await idbSet('snapshot', {at: S.at, d: S.d});
+    }}, {label: 'Cancelar'}],
+  });
+  if (ok) { toast('Interação registrada no Ploomes.'); render(); }
+}
+async function addTask({dealId, contactId, ownerId}) {
+  const tomorrow = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
+  const ok = await dialog({
+    title: 'Nova tarefa',
+    body: `<div class="fld"><label>Título *</label><input class="inp" id="ttitle" placeholder="Ex.: Follow-up da cotação"></div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap"><div class="fld" style="flex:1"><label>Tipo</label><select class="sel" id="ttype">${S.d.taskTypes.map(t => `<option value="${t.Id}">${esc(t.Name)}</option>`).join('')}</select></div>
+      <div class="fld" style="flex:1"><label>Data</label><input class="inp" type="date" id="tdate" value="${tomorrow}"></div></div>
+      <div class="fld"><label>Responsável</label><select class="sel" id="towner">${S.m.owners.map(u => `<option value="${u.Id}" ${u.Id === (ownerId || S.me) ? 'selected' : ''}>${esc(u.Name)}</option>`).join('')}</select></div>
+      <div class="fld"><label>Descrição</label><textarea class="inp" id="tdesc"></textarea></div>`,
+    buttons: [{label: 'Criar tarefa', emph: true, action: async o => {
+      const title = $('#ttitle', o).value.trim(); if (!title) throw new Error('Informe o título da tarefa.');
+      const body = {Title: title, Description: $('#tdesc', o).value, TypeId: +$('#ttype', o).value, OwnerId: +$('#towner', o).value,
+        DateTime: new Date($('#tdate', o).value + 'T09:00:00').toISOString(), NoTime: true};
+      if (contactId) body.ContactId = contactId; if (dealId) body.DealId = dealId;
+      const r = await api('Tasks', {method: 'POST', body});
+      const rec = r?.value?.[0] || {Id: Date.now(), ...body};
+      rec.Finished = false; rec.ContactName ||= S.m.contacts.get(contactId)?.Name;
+      S.d.tasks.push(rec); derive(); await idbSet('snapshot', {at: S.at, d: S.d});
+    }}, {label: 'Cancelar'}],
+  });
+  if (ok) { toast('Tarefa criada no Ploomes.'); render(); }
+}
+async function finishTask(t) {
+  const ok = await dialog({
+    title: 'Concluir tarefa', body: `<div>Marcar <b>${esc(t.Title)}</b> como concluída no Ploomes?</div>`,
+    buttons: [{label: 'Concluir', emph: true, action: async () => {
+      await api(`Tasks(${t.Id})/Finish`, {method: 'POST', body: {}});
+      t.Finished = true; t.FinishDate = new Date().toISOString(); await idbSet('snapshot', {at: S.at, d: S.d});
+    }}, {label: 'Cancelar'}],
+  });
+  if (ok) { toast('Tarefa concluída.'); render(); }
+}
+async function pickStage(dl) {
+  const stages = S.m.stageList[dl.PipelineId] || [];
+  const v = await dialog({
+    title: 'Mover para a etapa',
+    body: `<div class="fld"><label>Nova etapa</label><select class="sel" id="nst">${stages.map(s => `<option value="${s.Id}" ${s.Id === dl.StageId ? 'selected' : ''}>${s.idx + 1}. ${esc(s.Name)}</option>`).join('')}</select></div>`,
+    buttons: [{label: 'Continuar', emph: true, action: o => +$('#nst', o).value}, {label: 'Cancelar'}],
+  });
+  if (v && v !== dl.StageId) moveStage(dl, v);
+}
+
+/* ================================================================
+   Tela: Objeto Negócio
+   ================================================================ */
+function timeline(ints, tasks) {
+  const items = [
+    ...ints.map(i => ({d: i.Date || i.CreateDate, kind: 'int', x: i})),
+    ...tasks.map(t => ({d: t.Finished ? t.FinishDate || t.DateTime : t.DateTime, kind: 'task', x: t})),
+  ].sort((a, b) => dt(b.d) - dt(a.d));
+  if (!items.length) return `<div class="nodata">Nenhuma interação ou tarefa registrada.</div>`;
+  return `<ul class="tl">${items.slice(0, 150).map(it => it.kind === 'int'
+    ? `<li><span class="ic">${icon('note')}</span><div class="hd"><b>${esc(S.m.users.get(it.x.CreatorId)?.Name || 'Você')}</b><span>registrou uma interação</span><span>· ${fdate(it.d)}</span></div><div class="bd">${esc(it.x.Content || '')}</div></li>`
+    : `<li><span class="ic task ${it.x.Finished ? '' : 'pend'}">${icon(TASK_IC[it.x.TypeId] || 'task')}</span><div class="hd"><b>${esc(it.x.Title)}</b>${os(taskState(it.x))}<span>· ${esc(S.m.taskTypes.get(it.x.TypeId)?.Name || 'Tarefa')} · ${esc(userName(it.x.OwnerId))} · ${fdate(it.d)}</span></div>${it.x.Description ? `<div class="bd">${esc(it.x.Description)}</div>` : ''}</li>`).join('')}</ul>`;
+}
+function miniTable(rows, cols, href, empty) {
+  if (!rows.length) return `<div class="nodata">${esc(empty)}</div>`;
+  return `<div class="tbl-wrap"><table class="tbl"><thead><tr>${cols.map(c => `<th class="${c.align === 'r' ? 'r' : ''}" style="cursor:default">${esc(c.label)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr ${href ? `data-h="${esc(href(r))}"` : 'style="cursor:default"'}>${cols.map(c => `<td class="${c.align === 'r' ? 'r' : ''}">${c.render(r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+const quoteCols = [
+  {label: 'Cotação', render: r => `<div class="t1">PTC ${r.QuoteNumber ?? ''}${r.ReviewNumber != null ? ` · Rev. ${r.ReviewNumber}` : ''}</div><div class="t2">${esc(r.Title || r.ContactName || '')}</div>`},
+  {label: 'Data', render: r => fdate(r.Date)},
+  {label: 'Validade', render: r => { const e = dt(r.ExpirationDate); return e ? (e < today0() ? `<span class="os neg">${icon('warn')}${fdate(r.ExpirationDate)}</span>` : fdate(r.ExpirationDate)) : '—'; }},
+  {label: 'Responsável', render: r => esc(userName(r.OwnerId))},
+  {label: 'Valor', align: 'r', render: r => amountHTML(r.Amount)},
+  {label: 'PDF', render: r => r.DocumentUrl ? `<a href="${esc(r.DocumentUrl)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${icon('pdf')}</a>` : ''},
+];
+const orderCols = [
+  {label: 'Pedido', render: r => `<div class="t1">${r.OrderNumber ?? ''}</div><div class="t2">${esc(r.ContactName || '')}</div>`},
+  {label: 'Data', render: r => fdate(r.Date)},
+  {label: 'Etapa', render: r => esc(S.m.orderStages.get(r.StageId)?.Name || '—')},
+  {label: 'Responsável', render: r => esc(userName(r.OwnerId))},
+  {label: 'Valor', align: 'r', render: r => amountHTML(r.Amount)},
+  {label: 'PDF', render: r => r.DocumentUrl ? `<a href="${esc(r.DocumentUrl)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${icon('pdf')}</a>` : ''},
+];
+const dealCols = [
+  {label: 'Negócio', render: r => `<div class="t1">${esc(r.Title)}</div><div class="t2">#${r.DealNumber ?? ''}</div>`},
+  {label: 'Etapa', render: r => esc(stageName(r.StageId))},
+  {label: 'Responsável', render: r => esc(userName(r.OwnerId))},
+  {label: 'Valor', align: 'r', render: r => amountHTML(r.Amount)},
+  {label: 'Status', render: r => os(dealStatus(r))},
+];
+
+function vDeal(id) {
+  const dl = S.m.deals.get(+id);
+  if (!dl) return notFound('Negócio não encontrado', '#/deals');
+  const m = S.m, st = m.stages.get(dl.StageId);
+  const stages = m.stageList[dl.PipelineId] || [];
+  const quotes = (m.quotesByDeal.get(dl.Id) || []).sort((a, b) => dt(b.Date) - dt(a.Date));
+  const orders = (m.ordersByDeal.get(dl.Id) || []).sort((a, b) => dt(b.Date) - dt(a.Date));
+  const tasks = m.tasksByDeal.get(dl.Id) || [];
+  const ints = m.intByDeal.get(dl.Id) || [];
+  const ct = m.contacts.get(dl.ContactId);
+  const tab = S.ui.dealTab || 'info';
+  const tabs = [['info', 'Informações gerais'], ['hist', 'Histórico', ints.length + tasks.length], ['quotes', 'Cotações', quotes.length], ['orders', 'Pedidos', orders.length]];
+  const [c, u] = compact(dl.Amount);
+  let sec = '';
+  if (tab === 'info') sec = `
+    <div class="panel"><div class="ph"><h3>Etapas do funil</h3></div><div class="pb"><div class="pflow">${stages.map(s => `<div class="st ${dl.StatusId === 3 && s.Id === dl.StageId ? 'lost' : s.Id === dl.StageId ? 'cur' : st && s.idx < st.idx ? 'done' : ''}" title="${esc(s.Name)}">${esc(s.Name)}</div>`).join('')}</div></div></div>
+    <div class="panel"><div class="ph"><h3>Dados do negócio</h3></div><div class="pb"><div class="form-grid">
+      ${kv('Título', esc(dl.Title))}${kv('Número', '#' + (dl.DealNumber ?? '—'))}
+      ${kv('Cliente', ct ? `<a href="#/contact/${ct.Id}">${esc(ct.Name)}</a>` : esc(dl.ContactName || '—'))}
+      ${kv('Pessoa de contato', dl.PersonId && m.contacts.get(dl.PersonId) ? `<a href="#/contact/${dl.PersonId}">${esc(dl.PersonName)}</a>` : esc(dl.PersonName || '—'))}
+      ${kv('Funil', esc(m.pipeline?.Name || '—'))}${kv('Etapa', esc(stageName(dl.StageId)))}
+      ${kv('Origem', esc(m.origins.get(dl.OriginId)?.Name || '—'))}${kv('Responsável', esc(userName(dl.OwnerId)))}
+      ${kv('Valor', esc(brl(dl.Amount)))}${kv('Início', fdate(dl.StartDate))}
+      ${kv('Próxima tarefa', dl.FirstTaskDate ? fdate(dl.FirstTaskDate) : 'Nenhuma agendada')}${kv('Última atualização', fdatetime(dl.LastUpdateDate))}
+      ${dl.StatusId === 3 ? kv('Motivo da perda', `<span class="os neg">${icon('err')}${esc(m.lossReasons.get(dl.LossReasonId)?.Name || 'Não informado')}</span>`) + kv('Data da perda', fdate(dl.FinishDate)) : ''}
+    </div></div></div>`;
+  if (tab === 'hist') sec = `<div class="panel"><div class="ph"><h3>Histórico <small>(${ints.length} interações · ${tasks.length} tarefas)</small></h3>
+      <button class="btn" data-act="int">${icon('note')}Registrar interação</button><button class="btn" data-act="task">${icon('plus')}Nova tarefa</button></div><div class="pb">${timeline(ints, tasks)}</div></div>`;
+  if (tab === 'quotes') sec = `<div class="panel"><div class="ph"><h3>Cotações <small>(${quotes.length})</small></h3><span class="on" style="color:var(--tx2);font-size:13px">Última revisão de cada cotação</span></div>${miniTable(quotes, quoteCols, null, 'Nenhuma cotação vinculada.')}</div>`;
+  if (tab === 'orders') sec = `<div class="panel"><div class="ph"><h3>Pedidos <small>(${orders.length})</small></h3></div>${miniTable(orders, orderCols, null, 'Nenhum pedido vinculado.')}</div>`;
+  return `
+  <div class="op-head">
+    <div class="crumbs"><a href="#/deals">Negócios</a><span>/</span><span>#${dl.DealNumber ?? dl.Id}</span></div>
+    <div class="op-top">
+      <div class="avatar lg" style="background:var(--brand-bg)">${icon('deal')}</div>
+      <div class="ttl"><h1>${esc(dl.Title)}</h1><div class="sub">${ct ? `<a href="#/contact/${ct.Id}">${esc(ct.Name)}</a>` : esc(dl.ContactName || '')}${dl.PersonName ? ' · ' + esc(dl.PersonName) : ''}</div></div>
+      <div class="dp-actions">
+        ${dl.StatusId === 1 ? `<button class="btn emph" data-act="move">${icon('move')}Mover etapa</button>` : ''}
+        <button class="btn" data-act="int">${icon('note')}Registrar interação</button>
+        <button class="btn" data-act="task">${icon('plus')}Nova tarefa</button>
+      </div>
+    </div>
+    <div class="op-kv">
+      <div><div class="k">Valor</div><div class="big">${c}<small>${u ? u + ' ' : ''}BRL</small></div></div>
+      <div><div class="k">Status</div><div class="v">${os(dealStatus(dl), true)}</div></div>
+      <div><div class="k">Etapa</div><div class="v">${esc(stageName(dl.StageId))}${st ? ` <span style="color:var(--tx2)">(${st.idx + 1} de ${stages.length})</span>` : ''}</div></div>
+      <div><div class="k">Dias na etapa</div><div class="v">${dl.StatusId === 1 && !st?.post && (dl.DaysInStage || 0) > 15 ? `<span class="os crit">${icon('warn')}${dl.DaysInStage} dias</span>` : (dl.DaysInStage || 0) + ' dias'}</div></div>
+      <div><div class="k">Responsável</div><div class="v">${ownerCell(dl.OwnerId)}</div></div>
+      <div><div class="k">Criado em</div><div class="v">${fdate(dl.CreateDate)}</div></div>
+    </div>
+  </div>
+  <div class="anchor">${tabs.map(([k, t, n]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}">${t}${n != null ? `<span class="c">(${n})</span>` : ''}</button>`).join('')}</div>
+  <div class="dp-body">${sec}</div>`;
+}
+function bindDeal(id) {
+  const dl = S.m.deals.get(+id); if (!dl) return;
+  $$('[data-tab]').forEach(b => b.onclick = () => { S.ui.dealTab = b.dataset.tab; render(); });
+  $$('[data-act]').forEach(b => b.onclick = () => {
+    const a = b.dataset.act;
+    if (a === 'move') pickStage(dl);
+    if (a === 'int') addInteraction({dealId: dl.Id, contactId: dl.ContactId});
+    if (a === 'task') addTask({dealId: dl.Id, contactId: dl.ContactId, ownerId: dl.OwnerId});
+  });
+  $$('tr[data-h]').forEach(tr => tr.onclick = () => location.hash = tr.dataset.h);
+}
+const kv = (k, v, cls = '') => `<div class="${cls}"><div class="k">${esc(k)}</div><div class="v">${v || '—'}</div></div>`;
+const notFound = (msg, back) => `<div class="dp-body"><div class="panel"><div class="nodata">${esc(msg)}. <a href="${back}">Voltar</a></div></div></div>`;
+
+/* ================================================================
+   Tela: Clientes
+   ================================================================ */
+function contactsCfg() {
+  return {
+    id: 'contacts', title: 'Clientes', entity: 'Clientes e contatos',
+    defaults: {type: '1'},
+    filters: [
+      {id: 'q', type: 'search', label: 'Pesquisa', ph: 'Nome, razão social, CNPJ ou e-mail'},
+      {id: 'type', label: 'Tipo', options: () => [['1', 'Empresa'], ['2', 'Pessoa']]},
+      {id: 'status', label: 'Status', options: () => S.d.cStatus.map(o => [o.Id, o.Name])},
+      {id: 'rel', label: 'Relação', options: () => S.d.relations.map(o => [o.Id, o.Name])},
+      {id: 'line', label: 'Segmento', options: () => [...S.d.lines].sort((a, b) => a.Name.localeCompare(b.Name)).map(o => [o.Id, o.Name])},
+      {id: 'uf', label: 'UF', options: () => [...new Set(S.d.contacts.map(c => c.State?.Short).filter(Boolean))].sort().map(u => [u, u])},
+      {id: 'owner', label: 'Responsável', options: optOwners},
+    ],
+    rows: f => {
+      const q = norm(f.q); const qd = String(f.q || '').replace(/\D/g, '');
+      return S.d.contacts.filter(c => (!q || norm(`${c.Name} ${c.LegalName} ${c.Email}`).includes(q) || (qd.length >= 4 && String(c.Register || '').includes(qd)))
+        && (!f.type || c.TypeId == f.type) && (!f.status || c.StatusId == f.status) && (!f.rel || c.RelationshipId == f.rel)
+        && (!f.line || c.LineOfBusinessId == f.line) && (!f.uf || c.State?.Short === f.uf) && (!f.owner || c.OwnerId == f.owner));
+    },
+    sort: {key: 'Name', dir: 1},
+    href: r => `#/contact/${r.Id}`,
+    columns: [
+      {key: 'Name', label: 'Nome', render: r => `<div style="display:flex;gap:10px;align-items:center"><span class="avatar sm" style="border-radius:4px;background:${r.TypeId === 1 ? '#e5f0fa' : '#f1fdf6'};color:${r.TypeId === 1 ? 'var(--brand)' : 'var(--pos)'}">${icon(r.TypeId === 1 ? 'building' : 'person')}</span><div><div class="t1">${esc(r.Name)}</div><div class="t2">${esc(r.TypeId === 2 ? (S.m.contacts.get(r.CompanyId)?.Name || r.Email || '') : (r.LegalName && r.LegalName !== r.Name ? r.LegalName : r.Email || ''))}</div></div></div>`, csv: r => r.Name},
+      {key: 'Register', label: 'CNPJ / CPF', render: r => `<span class="on">${esc(fmtDoc(r.Register))}</span>`, csv: r => fmtDoc(r.Register)},
+      {key: 'city', label: 'Cidade / UF', sortVal: r => r.City?.Name, render: r => r.City ? `${esc(r.City.Name)}${r.State ? '/' + esc(r.State.Short) : ''}` : '—'},
+      {key: 'line', label: 'Segmento', sortVal: r => S.m.lines.get(r.LineOfBusinessId)?.Name, render: r => esc(S.m.lines.get(r.LineOfBusinessId)?.Name || '—')},
+      {key: 'rel', label: 'Relação', sortVal: r => S.m.relations.get(r.RelationshipId)?.Name, render: r => esc(S.m.relations.get(r.RelationshipId)?.Name || '—')},
+      {key: 'deals', label: 'Negócios', align: 'r', sortVal: r => (S.m.dealsByContact.get(r.Id) || []).length, render: r => String((S.m.dealsByContact.get(r.Id) || []).length || '—')},
+      {key: 'owner', label: 'Responsável', sortVal: r => userName(r.OwnerId), render: r => esc(userName(r.OwnerId))},
+      {key: 'status', label: 'Status', sortVal: r => S.m.cStatus.get(r.StatusId)?.Name, render: r => contactStatus(r), csv: r => S.m.cStatus.get(r.StatusId)?.Name},
+    ],
+  };
+}
+function vContact(id) {
+  const c = S.m.contacts.get(+id);
+  if (!c) return notFound('Cliente não encontrado', '#/contacts');
+  const m = S.m;
+  const isCo = c.TypeId === 1;
+  const people = isCo ? (m.people.get(c.Id) || []) : [];
+  const ids = [c.Id, ...people.map(p => p.Id)];
+  const flat = (mp) => ids.flatMap(i => mp.get(i) || []);
+  const deals = (m.dealsByContact.get(c.Id) || []).sort((a, b) => dt(b.CreateDate) - dt(a.CreateDate));
+  const quotes = (m.quotesByContact.get(c.Id) || []).sort((a, b) => dt(b.Date) - dt(a.Date));
+  const orders = (m.ordersByContact.get(c.Id) || []).sort((a, b) => dt(b.Date) - dt(a.Date));
+  const ints = flat(m.intByContact), tasks = flat(m.tasksByContact);
+  const company = !isCo ? m.contacts.get(c.CompanyId) : null;
+  const tab = S.ui.ctTab || 'info';
+  const openV = sum(deals.filter(x => x.StatusId === 1), x => x.Amount);
+  const ordV = sum(orders, x => x.Amount);
+  const tabs = [['info', 'Dados cadastrais'], ...(isCo ? [['people', 'Contatos', people.length]] : []), ['deals', 'Negócios', deals.length], ['quotes', 'Cotações', quotes.length], ['orders', 'Pedidos', orders.length], ['hist', 'Histórico', ints.length + tasks.length]];
+  const phones = (c.Phones || []).map(p => p.PhoneNumber).filter(Boolean);
+  let sec = '';
+  if (tab === 'info') sec = `<div class="panel"><div class="ph"><h3>${isCo ? 'Dados da empresa' : 'Dados da pessoa'}</h3></div><div class="pb"><div class="form-grid">
+      ${kv('Nome', esc(c.Name))}${isCo ? kv('Razão social', esc(c.LegalName)) : kv('Empresa', company ? `<a href="#/contact/${company.Id}">${esc(company.Name)}</a>` : '—')}
+      ${kv(isCo ? 'CNPJ' : 'CPF', esc(fmtDoc(c.Register)))}${kv('Status', contactStatus(c))}
+      ${kv('E-mail', c.Email ? `<a href="mailto:${esc(c.Email)}">${esc(c.Email)}</a>` : '—')}${kv('Telefones', phones.map(p => `<a href="tel:${esc(p.replace(/\D/g, ''))}">${esc(p)}</a>`).join('<br>'))}
+      ${kv('Endereço', esc([c.StreetAddress, c.Neighborhood].filter(Boolean).join(' — ')))}${kv('Cidade / UF', c.City ? esc(c.City.Name + (c.State ? '/' + c.State.Short : '')) : '—')}
+      ${kv('CEP', c.ZipCode ? esc(String(c.ZipCode).padStart(8, '0').replace(/^(\d{5})(\d{3})$/, '$1-$2')) : '—')}${kv('Segmento', esc(m.lines.get(c.LineOfBusinessId)?.Name))}
+      ${kv('Relação', esc(m.relations.get(c.RelationshipId)?.Name))}${kv('Origem', esc(m.origins.get(c.OriginId)?.Name))}
+      ${kv('Responsável', esc(userName(c.OwnerId)))}${kv('Cliente desde', fdate(c.CreateDate))}
+      ${c.CNAEName ? kv('Atividade (CNAE)', esc(c.CNAEName), 'full') : ''}
+      ${c.Note ? kv('Observações', esc(c.Note), 'full') : ''}
+    </div></div></div>`;
+  if (tab === 'people') sec = `<div class="panel"><div class="ph"><h3>Contatos <small>(${people.length})</small></h3></div>${miniTable(people, [
+      {label: 'Nome', render: r => `<div class="t1">${esc(r.Name)}</div>`},
+      {label: 'E-mail', render: r => r.Email ? `<a href="mailto:${esc(r.Email)}" onclick="event.stopPropagation()">${esc(r.Email)}</a>` : '—'},
+      {label: 'Telefone', render: r => esc((r.Phones || []).map(p => p.PhoneNumber).join(', ') || '—')},
+      {label: 'Status', render: r => contactStatus(r)}], r => `#/contact/${r.Id}`, 'Nenhuma pessoa vinculada a esta empresa.')}</div>`;
+  if (tab === 'deals') sec = `<div class="panel"><div class="ph"><h3>Negócios <small>(${deals.length})</small></h3></div>${miniTable(deals, dealCols, r => `#/deal/${r.Id}`, 'Nenhum negócio com este cliente.')}</div>`;
+  if (tab === 'quotes') sec = `<div class="panel"><div class="ph"><h3>Cotações <small>(${quotes.length})</small></h3></div>${miniTable(quotes, quoteCols, r => r.DealId && m.deals.get(r.DealId) ? `#/deal/${r.DealId}` : '', 'Nenhuma cotação.')}</div>`;
+  if (tab === 'orders') sec = `<div class="panel"><div class="ph"><h3>Pedidos <small>(${orders.length})</small></h3></div>${miniTable(orders, orderCols, r => r.DealId && m.deals.get(r.DealId) ? `#/deal/${r.DealId}` : '', 'Nenhum pedido.')}</div>`;
+  if (tab === 'hist') sec = `<div class="panel"><div class="ph"><h3>Histórico <small>${isCo && people.length ? '(inclui os contatos da empresa)' : ''}</small></h3>
+      <button class="btn" data-act="int">${icon('note')}Registrar interação</button><button class="btn" data-act="task">${icon('plus')}Nova tarefa</button></div><div class="pb">${timeline(ints, tasks)}</div></div>`;
+  const [ov, ou] = compact(openV), [rv, ru] = compact(ordV);
+  return `
+  <div class="op-head">
+    <div class="crumbs"><a href="#/contacts">Clientes</a>${company ? `<span>/</span><a href="#/contact/${company.Id}">${esc(company.Name)}</a>` : ''}<span>/</span><span>${esc(c.Name)}</span></div>
+    <div class="op-top">
+      <div class="avatar lg" style="background:${isCo ? '#e5f0fa' : '#f1fdf6'};color:${isCo ? 'var(--brand)' : 'var(--pos)'}">${icon(isCo ? 'building' : 'person')}</div>
+      <div class="ttl"><h1>${esc(c.Name)}</h1><div class="sub">${isCo ? 'Empresa' : 'Pessoa'}${c.City ? ' · ' + esc(c.City.Name) + (c.State ? '/' + esc(c.State.Short) : '') : ''}${c.Register ? ' · ' + esc(fmtDoc(c.Register)) : ''}</div></div>
+      <div class="dp-actions">
+        <button class="btn" data-act="int">${icon('note')}Registrar interação</button>
+        <button class="btn" data-act="task">${icon('plus')}Nova tarefa</button>
+      </div>
+    </div>
+    <div class="op-kv">
+      <div><div class="k">Em negociação</div><div class="big">${ov}<small>${ou ? ou + ' ' : ''}BRL</small></div></div>
+      <div><div class="k">Pedidos (total)</div><div class="big">${rv}<small>${ru ? ru + ' ' : ''}BRL</small></div></div>
+      <div><div class="k">Status</div><div class="v">${contactStatus(c)}</div></div>
+      <div><div class="k">Relação</div><div class="v">${esc(m.relations.get(c.RelationshipId)?.Name || '—')}</div></div>
+      <div><div class="k">Responsável</div><div class="v">${ownerCell(c.OwnerId)}</div></div>
+      <div><div class="k">Última atualização</div><div class="v">${fdate(c.LastUpdateDate)}</div></div>
+    </div>
+  </div>
+  <div class="anchor">${tabs.map(([k, t, n]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}">${t}${n != null ? `<span class="c">(${n})</span>` : ''}</button>`).join('')}</div>
+  <div class="dp-body">${sec}</div>`;
+}
+function bindContact(id) {
+  const c = S.m.contacts.get(+id); if (!c) return;
+  $$('[data-tab]').forEach(b => b.onclick = () => { S.ui.ctTab = b.dataset.tab; render(); });
+  $$('[data-act]').forEach(b => b.onclick = () => {
+    if (b.dataset.act === 'int') addInteraction({contactId: c.Id});
+    if (b.dataset.act === 'task') addTask({contactId: c.Id, ownerId: c.OwnerId});
+  });
+  $$('tr[data-h]').forEach(tr => tr.onclick = () => { if (tr.dataset.h) location.hash = tr.dataset.h; });
+}
+
+/* ================================================================
+   Telas: Cotações, Pedidos, Tarefas
+   ================================================================ */
+function quotesCfg() {
+  return {
+    id: 'quotes', title: 'Cotações', entity: 'Cotações',
+    filters: [
+      {id: 'q', type: 'search', label: 'Pesquisa', ph: 'Nº, cliente ou título'},
+      {id: 'period', label: 'Período', options: periodOpts},
+      {id: 'valid', label: 'Validade', options: () => [['ok', 'Vigentes'], ['exp', 'Vencidas']]},
+      {id: 'owner', label: 'Responsável', options: optOwners},
+    ],
+    rows: f => {
+      const q = norm(f.q), t0 = today0(), from = periodFrom(f.period);
+      return S.d.quotes.filter(x => (!q || norm(`${x.QuoteNumber} ${x.ContactName} ${x.Title}`).includes(q)) && (!f.owner || x.OwnerId == f.owner)
+        && (!from || dt(x.Date) >= from) && (!f.valid || (f.valid === 'exp') === (dt(x.ExpirationDate) < t0)));
+    },
+    sort: {key: 'Date', dir: -1},
+    summary: rows => `Total ${brlC(sum(rows, x => x.Amount))}`,
+    href: r => r.DealId && S.m.deals.get(r.DealId) ? `#/deal/${r.DealId}` : r.ContactId ? `#/contact/${r.ContactId}` : '',
+    columns: [
+      {key: 'QuoteNumber', label: 'Cotação', render: r => `<div class="t1">PTC ${r.QuoteNumber ?? ''}</div><div class="t2">Rev. ${r.ReviewNumber ?? 0}</div>`, csv: r => r.QuoteNumber},
+      {key: 'ContactName', label: 'Cliente', render: r => `<div>${esc(r.ContactName || '—')}</div>${r.DealId && S.m.deals.get(r.DealId) ? `<div class="t2">${esc(S.m.deals.get(r.DealId).Title)}</div>` : ''}`, csv: r => r.ContactName},
+      {key: 'Date', label: 'Data', render: r => fdate(r.Date)},
+      {key: 'ExpirationDate', label: 'Validade', render: r => quoteCols[2].render(r), csv: r => fdate(r.ExpirationDate)},
+      {key: 'owner', label: 'Responsável', sortVal: r => userName(r.OwnerId), render: r => esc(userName(r.OwnerId))},
+      {key: 'Amount', label: 'Valor', align: 'r', render: r => amountHTML(r.Amount), csv: r => r.Amount},
+      {key: 'pdf', label: 'PDF', render: r => quoteCols[5].render(r), csv: r => r.DocumentUrl || ''},
+    ],
+  };
+}
+const periodOpts = () => [['m', 'Este mês'], ['30', 'Últimos 30 dias'], ['90', 'Últimos 90 dias'], ['365', 'Últimos 12 meses'], ['y', 'Este ano']];
+function periodFrom(p) {
+  if (!p) return null; const t = today0();
+  if (p === 'm') return new Date(t.getFullYear(), t.getMonth(), 1);
+  if (p === 'y') return new Date(t.getFullYear(), 0, 1);
+  return daysAgo(+p);
+}
+function ordersCfg() {
+  return {
+    id: 'orders', title: 'Pedidos', entity: 'Pedidos',
+    filters: [
+      {id: 'q', type: 'search', label: 'Pesquisa', ph: 'Nº do pedido ou cliente'},
+      {id: 'period', label: 'Período', options: periodOpts},
+      {id: 'stage', label: 'Etapa', options: () => S.d.orderStages.map(o => [o.Id, o.Name])},
+      {id: 'owner', label: 'Responsável', options: optOwners},
+    ],
+    rows: f => {
+      const q = norm(f.q), from = periodFrom(f.period);
+      return S.d.orders.filter(x => (!q || norm(`${x.OrderNumber} ${x.ContactName}`).includes(q)) && (!f.owner || x.OwnerId == f.owner)
+        && (!f.stage || x.StageId == f.stage) && (!from || dt(x.Date) >= from));
+    },
+    sort: {key: 'Date', dir: -1},
+    summary: rows => `Total ${brlC(sum(rows, x => x.Amount))}`,
+    href: r => r.DealId && S.m.deals.get(r.DealId) ? `#/deal/${r.DealId}` : r.ContactId ? `#/contact/${r.ContactId}` : '',
+    columns: [
+      {key: 'OrderNumber', label: 'Pedido', render: r => `<div class="t1">${r.OrderNumber ?? ''}</div>`, csv: r => r.OrderNumber},
+      {key: 'ContactName', label: 'Cliente', render: r => esc(r.ContactName || '—')},
+      {key: 'Date', label: 'Data', render: r => fdate(r.Date)},
+      {key: 'stage', label: 'Etapa', sortVal: r => r.StageId, render: r => { const n = S.m.orderStages.get(r.StageId)?.Name || '—'; return os([/entregue/i.test(n) ? 'pos' : /transport/i.test(n) ? 'info' : 'neu', n, /entregue/i.test(n) ? 'ok' : 'clock']); }, csv: r => S.m.orderStages.get(r.StageId)?.Name},
+      {key: 'owner', label: 'Responsável', sortVal: r => userName(r.OwnerId), render: r => esc(userName(r.OwnerId))},
+      {key: 'Amount', label: 'Valor', align: 'r', render: r => amountHTML(r.Amount), csv: r => r.Amount},
+      {key: 'pdf', label: 'PDF', render: r => orderCols[5].render(r), csv: r => r.DocumentUrl || ''},
+    ],
+  };
+}
+function tasksCfg() {
+  return {
+    id: 'tasks', title: 'Tarefas', entity: 'Tarefas',
+    defaults: {state: 'open', owner: S.me ? String(S.me) : ''},
+    filters: [
+      {id: 'q', type: 'search', label: 'Pesquisa', ph: 'Título, cliente'},
+      {id: 'state', label: 'Situação', options: () => [['open', 'Pendentes'], ['late', 'Atrasadas'], ['today', 'Hoje'], ['week', 'Próximos 7 dias'], ['done', 'Concluídas']]},
+      {id: 'type', label: 'Tipo', options: () => S.d.taskTypes.map(t => [t.Id, t.Name])},
+      {id: 'owner', label: 'Responsável', options: optOwners},
+    ],
+    rows: f => {
+      const q = norm(f.q), t0 = today0(), t1 = new Date(+t0 + 864e5), t7 = new Date(+t0 + 8 * 864e5);
+      return S.d.tasks.filter(x => {
+        const d = dt(x.DateTime);
+        if (q && !norm(`${x.Title} ${x.ContactName} ${x.Description}`).includes(q)) return false;
+        if (f.owner && x.OwnerId != f.owner) return false;
+        if (f.type && x.TypeId != f.type) return false;
+        switch (f.state) {
+          case 'open': return !x.Finished;
+          case 'late': return !x.Finished && d && d < t0;
+          case 'today': return !x.Finished && d && d >= t0 && d < t1;
+          case 'week': return !x.Finished && d && d >= t0 && d < t7;
+          case 'done': return x.Finished;
+        }
+        return true;
+      });
+    },
+    sort: {key: 'DateTime', dir: 1},
+    href: r => r.DealId && S.m.deals.get(r.DealId) ? `#/deal/${r.DealId}` : r.ContactId ? `#/contact/${r.ContactId}` : '#/tasks',
+    columns: [
+      {key: 'Title', label: 'Tarefa', render: r => `<div style="display:flex;gap:10px;align-items:center">${icon(TASK_IC[r.TypeId] || 'task')}<div><div class="t1">${esc(r.Title)}</div><div class="t2">${esc(S.m.taskTypes.get(r.TypeId)?.Name || '')}${r.DealId && S.m.deals.get(r.DealId) ? ' · ' + esc(S.m.deals.get(r.DealId).Title) : ''}</div></div></div>`, csv: r => r.Title},
+      {key: 'ContactName', label: 'Cliente', render: r => esc(r.ContactName || '—')},
+      {key: 'owner', label: 'Responsável', sortVal: r => userName(r.OwnerId), render: r => esc(userName(r.OwnerId))},
+      {key: 'DateTime', label: 'Data', render: r => r.NoTime ? fdate(r.DateTime) : fdatetime(r.DateTime)},
+      {key: 'state', label: 'Situação', sortVal: r => taskState(r)[1], render: r => os(taskState(r)), csv: r => taskState(r)[1]},
+      {key: 'act', label: '', render: r => r.Finished ? '' : `<button class="btn ghost" data-finish="${r.Id}" title="Concluir no Ploomes">${icon('ok')}Concluir</button>`, csv: () => ''},
+    ],
+  };
+}
+
+/* ================================================================
+   Tela: Análises (gráficos SVG com tooltip)
+   ================================================================ */
+function hbars(data, {valueFmt = v => nf0.format(v), labelW = 190} = {}) {
+  if (!data.length) return `<div class="nodata">Sem dados para o período.</div>`;
+  const rowH = 30, barH = 18, W = 560, valW = 92, x0 = labelW, plotW = W - labelW - valW;
+  const max = Math.max(...data.map(d => d.value), 1);
+  const H = data.length * rowH;
+  const rows = data.map((d, i) => {
+    const y = i * rowH, w = Math.max(d.value > 0 ? 2 : 0, d.value / max * plotW), by = y + (rowH - barH) / 2, r = Math.min(4, w);
+    const path = w > 0 ? `M${x0},${by} h${w - r} a${r},${r} 0 0 1 ${r},${r} v${barH - 2 * r} a${r},${r} 0 0 1 -${r},${r} h-${w - r} z` : '';
+    const lbl = d.label.length > 30 ? d.label.slice(0, 29) + '…' : d.label;
+    return `<g class="row" data-tt="${esc(d.tt || `<b>${esc(d.label)}</b><br>${esc(valueFmt(d.value))}`)}" ${d.href ? `onclick="location.hash='${d.href}'" style="cursor:pointer"` : ''}>
+      <rect class="rowbg" x="0" y="${y}" width="${W}" height="${rowH}" fill="transparent"/>
+      <text class="lbl" x="${x0 - 10}" y="${y + rowH / 2 + 4}" text-anchor="end">${esc(lbl)}</text>
+      ${path ? `<path class="mk" d="${path}"/>` : ''}
+      <text class="val" x="${x0 + w + 8}" y="${y + rowH / 2 + 4}">${esc(valueFmt(d.value))}</text></g>`;
+  }).join('');
+  return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img"><line class="gl" x1="${x0}" x2="${x0}" y1="0" y2="${H}"/>${rows}</svg></div>`;
+}
+function columns(data, {valueFmt = v => nf0.format(v), tickFmt = v => nf0.format(v)} = {}) {
+  const W = 560, H = 220, padL = 52, padB = 26, padT = 12, plotW = W - padL - 8, plotH = H - padB - padT;
+  const maxRaw = Math.max(...data.map(d => d.value), 1);
+  const step = niceStep(maxRaw / 4), max = Math.ceil(maxRaw / step) * step;
+  const ticks = []; for (let v = 0; v <= max + 1e-9; v += step) ticks.push(v);
+  const band = plotW / data.length, bw = Math.min(24, band * 0.6);
+  const yOf = v => padT + plotH - v / max * plotH;
+  const iMax = data.reduce((bi, d, i) => d.value > data[bi].value ? i : bi, 0);
+  const grid = ticks.map(t => `<line class="gl" x1="${padL}" x2="${W - 8}" y1="${yOf(t)}" y2="${yOf(t)}"/><text x="${padL - 8}" y="${yOf(t) + 4}" text-anchor="end">${esc(tickFmt(t))}</text>`).join('');
+  const bars = data.map((d, i) => {
+    const cx = padL + band * i + band / 2, x = cx - bw / 2, h = Math.max(0, plotH - (yOf(d.value) - padT)), y = yOf(d.value), r = Math.min(4, h / 2, bw / 2);
+    const p = h > 0 ? `M${x},${y + h} v-${h - r} a${r},${r} 0 0 1 ${r},-${r} h${bw - 2 * r} a${r},${r} 0 0 1 ${r},${r} v${h - r} z` : '';
+    return `<g class="row" data-tt="${esc(d.tt || `<b>${esc(d.label)}</b><br>${esc(valueFmt(d.value))}`)}"><rect class="rowbg" x="${padL + band * i}" y="${padT}" width="${band}" height="${plotH}" fill="transparent"/>${p ? `<path class="mk" d="${p}"/>` : ''}
+      <text x="${cx}" y="${H - 8}" text-anchor="middle">${esc(d.short || d.label)}</text>
+      ${i === iMax && d.value > 0 ? `<text class="val" x="${cx}" y="${y - 6}" text-anchor="middle">${esc(valueFmt(d.value))}</text>` : ''}</g>`;
+  }).join('');
+  return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img">${grid}<line x1="${padL}" x2="${W - 8}" y1="${yOf(0)}" y2="${yOf(0)}" stroke="#c9c9c9"/>${bars}</svg></div>`;
+}
+function niceStep(x) { const p = Math.pow(10, Math.floor(Math.log10(x || 1))); const n = x / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; }
+const months = (n) => { const out = [], t = new Date(); for (let i = n - 1; i >= 0; i--) { const d = new Date(t.getFullYear(), t.getMonth() - i, 1); out.push(d); } return out; };
+const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+
+function vAnalytics() {
+  const st = S.ui.an ||= {owner: '', period: '365'};
+  const m = S.m, from = periodFrom(st.period);
+  const own = x => !st.owner || x.OwnerId == st.owner;
+  const deals = S.d.deals.filter(own);
+  const open = deals.filter(x => x.StatusId === 1);
+  const stages = m.stageList[m.pipeline?.Id] || [];
+  const created = deals.filter(x => !from || dt(x.CreateDate) >= from);
+  const lost = deals.filter(x => x.StatusId === 3 && (!from || dt(x.FinishDate || x.LastUpdateDate) >= from));
+  const advanced = created.filter(x => m.stages.get(x.StageId)?.post || x.StatusId === 2);
+  const orders = S.d.orders.filter(x => own(x) && (!from || dt(x.Date) >= from));
+  const quotes = S.d.quotes.filter(x => own(x) && (!from || dt(x.Date) >= from));
+  const com = open.filter(x => !m.stages.get(x.StageId)?.post);
+  // funil por etapa (aberto)
+  const byStage = groupBy(open, 'StageId');
+  const funnel = stages.map(s => { const l = byStage.get(s.Id) || []; const v = sum(l, x => x.Amount);
+    return {label: s.Name, value: v, tt: `<b>${esc(s.Name)}</b><br>${l.length} negócios<br>${esc(brl(v))}`}; });
+  // por responsável (pipeline comercial)
+  const byOwner = groupBy(com, 'OwnerId');
+  const owners = [...byOwner.entries()].map(([id, l]) => ({label: userName(id), value: sum(l, x => x.Amount), tt: `<b>${esc(userName(id))}</b><br>${l.length} negócios na fase comercial<br>${esc(brl(sum(l, x => x.Amount)))}`})).sort((a, b) => b.value - a.value);
+  // motivos de perda
+  const byLoss = groupBy(lost.map(x => ({...x, lr: x.LossReasonId || 0})), 'lr');
+  const losses = [...byLoss.entries()].map(([id, l]) => ({label: m.lossReasons.get(+id)?.Name || 'Não informado', value: l.length, tt: `<b>${esc(m.lossReasons.get(+id)?.Name || 'Não informado')}</b><br>${l.length} negócios perdidos<br>${esc(brl(sum(l, x => x.Amount)))}`})).sort((a, b) => b.value - a.value);
+  // origem
+  const byOrig = groupBy(created.map(x => ({...x, o: x.OriginId || 0})), 'o');
+  const origins = [...byOrig.entries()].map(([id, l]) => ({label: m.origins.get(+id)?.Name || 'Não informada', value: l.length})).sort((a, b) => b.value - a.value);
+  // mensal
+  const ms = months(12);
+  const mk = d => `${d.getFullYear()}-${d.getMonth()}`;
+  const ordM = new Map(), newM = new Map();
+  S.d.orders.filter(own).forEach(o => { const d = dt(o.Date); if (d) ordM.set(mk(d), (ordM.get(mk(d)) || 0) + (o.Amount || 0)); });
+  deals.forEach(o => { const d = dt(o.CreateDate); if (d) newM.set(mk(d), (newM.get(mk(d)) || 0) + 1); });
+  const ordData = ms.map(d => ({label: `${MES[d.getMonth()]}/${String(d.getFullYear()).slice(2)}`, short: MES[d.getMonth()], value: ordM.get(mk(d)) || 0, tt: `<b>${MES[d.getMonth()]}/${d.getFullYear()}</b><br>${esc(brl(ordM.get(mk(d)) || 0))} em pedidos`}));
+  const newData = ms.map(d => ({label: `${MES[d.getMonth()]}/${String(d.getFullYear()).slice(2)}`, short: MES[d.getMonth()], value: newM.get(mk(d)) || 0, tt: `<b>${MES[d.getMonth()]}/${d.getFullYear()}</b><br>${newM.get(mk(d)) || 0} negócios criados`}));
+  const conv = created.length ? advanced.length / created.length * 100 : 0;
+  const lossRate = created.length ? created.filter(x => x.StatusId === 3).length / created.length * 100 : 0;
+  const kpi = (l, v, d) => `<div class="kpi"><div class="l">${esc(l)}</div><div class="v">${v}</div><div class="d">${esc(d)}</div></div>`;
+  const [pv, pu] = compact(sum(com, x => x.Amount)), [ov, ou] = compact(sum(orders, x => x.Amount)), [qv, qu] = compact(sum(quotes, x => x.Amount));
+  const tkt = orders.length ? sum(orders, x => x.Amount) / orders.length : 0;
+  const periodLbl = (periodOpts().find(p => p[0] === st.period) || [, 'Todo o histórico'])[1];
+  return `
+  <div class="dp-head">
+    <div class="dp-title"><div class="variant">Análises comerciais <small>${esc(periodLbl)}</small></div></div>
+    <div class="fbar">
+      <div class="fld"><label>Período</label><select class="sel" id="anp"><option value="">Todo o histórico</option>${periodOpts().map(([v, t]) => `<option value="${v}" ${st.period === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+      <div class="fld"><label>Responsável</label><select class="sel" id="ano"><option value="">Toda a equipe</option>${optOwners().map(([v, t]) => `<option value="${v}" ${st.owner == v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>
+    </div>
+  </div>
+  <div class="dp-body">
+    <div class="kpis">
+      ${kpi('Pipeline comercial (agora)', `${pv}<small>${pu ? pu + ' ' : ''}BRL</small>`, `${com.length} negócios entre Primeiro contato e Fechamento`)}
+      ${kpi('Negócios criados', nf0.format(created.length), `${conv.toFixed(0)}% já passaram do Fechamento`)}
+      ${kpi('Cotações emitidas', nf0.format(quotes.length), `${qv}${qu ? ' ' + qu : ''} BRL cotados`)}
+      ${kpi('Pedidos', `${ov}<small>${ou ? ou + ' ' : ''}BRL</small>`, `${orders.length} pedidos · ticket médio ${brlC(tkt)}`)}
+      ${kpi('Perdidos', nf0.format(lost.length), `${lossRate.toFixed(0)}% dos criados no período`)}
+    </div>
+    <div class="grid2">
+      <div class="panel"><div class="ph"><h3>Funil — valor em aberto por etapa</h3></div><div class="pb">${hbars(funnel, {valueFmt: brlC, labelW: 230})}<div class="chart-note">Negócios com status “em aberto”, situação atual. Passe o mouse para ver quantidade.</div></div></div>
+      <div class="panel"><div class="ph"><h3>Pipeline comercial por responsável</h3></div><div class="pb">${hbars(owners, {valueFmt: brlC})}<div class="chart-note">Somente etapas até o Fechamento.</div></div></div>
+      <div class="panel"><div class="ph"><h3>Pedidos por mês (R$)</h3></div><div class="pb">${columns(ordData, {valueFmt: brlC, tickFmt: v => compact(v).join(' ').trim()})}<div class="chart-note">Últimos 12 meses (independe do filtro de período).</div></div></div>
+      <div class="panel"><div class="ph"><h3>Negócios criados por mês</h3></div><div class="pb">${columns(newData)}<div class="chart-note">Últimos 12 meses (independe do filtro de período).</div></div></div>
+      <div class="panel"><div class="ph"><h3>Motivos de perda</h3></div><div class="pb">${hbars(losses, {valueFmt: v => `${v} negócio${v === 1 ? '' : 's'}`, labelW: 250})}</div></div>
+      <div class="panel"><div class="ph"><h3>Origem dos negócios criados</h3></div><div class="pb">${hbars(origins, {valueFmt: v => `${v} negócio${v === 1 ? '' : 's'}`})}</div></div>
+    </div>
+  </div>`;
+}
+function bindAnalytics() {
+  $('#anp').onchange = e => { S.ui.an.period = e.target.value; render(); };
+  $('#ano').onchange = e => { S.ui.an.owner = e.target.value; render(); };
+}
+
+/* ================================================================
+   Configurações e login
+   ================================================================ */
+function vSettings() {
+  const masked = S.key ? S.key.slice(0, 4) + '•'.repeat(12) + S.key.slice(-4) : '';
+  return `
+  <div class="dp-head"><div class="dp-title"><div class="variant">Configurações</div></div><div style="height:12px"></div></div>
+  <div class="dp-body" style="max-width:820px">
+    <div class="panel"><div class="ph"><h3>Meu usuário</h3></div><div class="pb" style="display:flex;flex-direction:column;gap:12px">
+      <div class="fld"><label>Quem está usando este navegador?</label><select class="sel" id="setme"><option value="">Ver toda a equipe</option>${S.m.owners.map(u => `<option value="${u.Id}" ${u.Id === S.me ? 'selected' : ''}>${esc(u.Name)}</option>`).join('')}</select></div>
+      <div style="color:var(--tx2);font-size:13px">Usado para mostrar “minha carteira” no Início, filtrar minhas tarefas e como responsável padrão de novas tarefas.</div>
+    </div></div>
+    <div class="panel"><div class="ph"><h3>Conexão com o Ploomes</h3></div><div class="pb" style="display:flex;flex-direction:column;gap:12px">
+      ${kv('Conta', esc(S.d.account?.Name || '—'))}
+      ${kv('Chave de integração (User-Key)', `<span class="on">${esc(masked)}</span>`)}
+      ${kv('Última sincronização', S.at ? fdatetime(S.at) : '—')}
+      ${kv('Registros carregados', `${nf0.format(S.d.deals.length)} negócios · ${nf0.format(S.d.contacts.length)} contatos · ${nf0.format(S.d.quotes.length)} cotações · ${nf0.format(S.d.orders.length)} pedidos · ${nf0.format(S.d.tasks.length)} tarefas · ${nf0.format(S.d.interactions.length)} interações`)}
+      <div class="msgstrip info">${icon('info')}<div>A chave e o cache dos dados ficam apenas neste navegador. Nada é enviado a outro servidor além da própria API do Ploomes. Ações de escrita (mover etapa, criar tarefa, registrar interação) só funcionam se o usuário dono da chave tiver essa permissão no Ploomes.</div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn emph" id="setsync">${icon('refresh')}Sincronizar agora</button><button class="btn neg" id="setout">${icon('logout')}Desconectar e limpar dados deste navegador</button></div>
+    </div></div>
+  </div>`;
+}
+function bindSettings() {
+  $('#setme').onchange = e => { S.me = +e.target.value || null; S.me ? localStorage.setItem(LS_ME, S.me) : localStorage.removeItem(LS_ME); delete S.ui.tasks; delete S.ui.pipe; toast('Preferência salva.'); render(); };
+  $('#setsync').onclick = () => syncAll(true);
+  $('#setout').onclick = async () => { const ok = await dialog({title: 'Desconectar', body: '<div>Remover a chave e todos os dados em cache deste navegador?</div>', buttons: [{label: 'Desconectar', emph: true, value: true}, {label: 'Cancelar'}]}); if (ok) logout(); };
+}
+function vLogin() {
+  return `<div class="login"><div class="card">
+    <div class="brandrow">${icon('deal')} CRM Comercial</div>
+    <h1>Conectar ao Ploomes</h1>
+    <p>Este CRM lê negócios, clientes, cotações, pedidos e tarefas diretamente da sua conta Ploomes. Informe a <b>chave de integração (User-Key)</b> de um usuário do Ploomes.</p>
+    <div class="fld"><label for="lkey">User-Key</label><input class="inp" id="lkey" type="password" autocomplete="off" placeholder="Cole aqui a chave de integração"></div>
+    <label class="row"><input type="checkbox" id="lrem" checked> Lembrar neste navegador</label>
+    <div id="lerr"></div>
+    <button class="btn emph" id="lgo">Conectar</button>
+    <p style="margin-top:20px;font-size:12px">Onde obter: no Ploomes, um administrador gera a chave em <i>Administração → Integrações / API</i> (ou nas configurações do usuário de integração). Prefira um usuário dedicado, com apenas as permissões que o CRM deve ter. A chave fica guardada só neste navegador.</p>
+  </div></div>`;
+}
+function bindLogin() {
+  const go = async () => {
+    const k = $('#lkey').value.trim(); if (!k) return;
+    const b = $('#lgo'); b.disabled = true; b.textContent = 'Conectando…';
+    S.key = k;
+    try {
+      await api('Account?$select=Name');
+      ($('#lrem').checked ? localStorage : sessionStorage).setItem(LS_KEY, k);
+      await syncAll(true);
+    } catch (e) {
+      S.key = ''; b.disabled = false; b.textContent = 'Conectar';
+      $('#lerr').innerHTML = `<div class="msgstrip neg" style="margin-top:12px">${icon('err')}<div>${esc(e.message)}</div></div>`;
+    }
+  };
+  $('#lgo').onclick = go;
+  $('#lkey').onkeydown = e => { if (e.key === 'Enter') go(); };
+}
+async function logout(silent) {
+  localStorage.removeItem(LS_KEY); sessionStorage.removeItem(LS_KEY);
+  S.key = ''; S.d = null; S.at = null; S.ui = {};
+  await idbClear();
+  if (!silent) toast('Desconectado.');
+  location.hash = '#/'; render();
+}
+
+/* ================================================================
+   Roteador
+   ================================================================ */
+function render() {
+  const root = $('#root');
+  TT.classList.add('hidden');
+  if (!S.key) { root.innerHTML = vLogin(); bindLogin(); return; }
+  if (!S.d) {
+    if (S.syncing) return;
+    root.innerHTML = `<div class="login"><div class="card"><h1>Não foi possível carregar os dados</h1>
+      <p>Verifique a conexão com a internet e tente de novo. Se a chave tiver sido trocada no Ploomes, conecte novamente.</p>
+      <div style="display:flex;gap:8px;margin-top:20px"><button class="btn emph" id="retry" style="margin:0;width:auto">${icon('refresh')}Tentar novamente</button><button class="btn" id="relog">Trocar chave</button></div></div></div>`;
+    $('#retry').onclick = () => syncAll(true); $('#relog').onclick = () => logout(true);
+    return;
+  }
+  const route = location.hash.replace(/^#\/?/, '');
+  const [p, id] = route.split('/');
+  const lists = {deals: dealsCfg, contacts: contactsCfg, quotes: quotesCfg, orders: ordersCfg, tasks: tasksCfg};
+  let html, bind;
+  const prevScroll = render._route === route ? scrollY : 0;
+  if (lists[p]) {
+    const cfg = lists[p]();
+    html = listReport(cfg);
+    bind = () => {
+      bindList(cfg, render);
+      if (p === 'tasks') $$('[data-finish]').forEach(b => b.onclick = e => { e.stopPropagation(); finishTask(S.d.tasks.find(t => t.Id === +b.dataset.finish)); });
+    };
+  } else if (p === 'pipeline') { html = vPipeline(); bind = bindPipeline; }
+  else if (p === 'deal') { html = vDeal(id); bind = () => bindDeal(id); }
+  else if (p === 'contact') { html = vContact(id); bind = () => bindContact(id); }
+  else if (p === 'analytics') { html = vAnalytics(); bind = bindAnalytics; }
+  else if (p === 'settings') { html = vSettings(); bind = bindSettings; }
+  else { html = vHome(); bind = bindHome; }
+  root.innerHTML = shell(html, route);
+  bindShell(); bind();
+  if (render._route !== route) {
+    // nova tela: abas voltam ao padrão
+    if (!route.startsWith('deal/')) S.ui.dealTab = undefined;
+    if (!route.startsWith('contact/')) S.ui.ctTab = undefined;
+  }
+  scrollTo(0, prevScroll);
+  render._route = route;
+}
+window.addEventListener('hashchange', () => {
+  const r = location.hash.replace(/^#\/?/, '');
+  if (r.startsWith('deal/') && !String(render._route).startsWith('deal/' + r.split('/')[1])) S.ui.dealTab = 'info';
+  if (r.startsWith('contact/') && !String(render._route).startsWith('contact/' + r.split('/')[1])) S.ui.ctTab = 'info';
+  render();
+});
+
+/* ================================================================
+   Inicialização
+   ================================================================ */
+(async function init() {
+  if (localStorage.getItem(LS_NAV)) document.body.classList.add('nav-collapsed');
+  if (!S.key) return render();
+  const snap = await idbGet('snapshot');
+  if (snap?.d) {
+    S.d = snap.d; S.at = snap.at; derive(); render();
+    if (Date.now() - S.at > 10 * 60000) syncAll(false);   // cache com mais de 10 min: atualiza em segundo plano
+  } else {
+    $('#root').innerHTML = '';
+    await syncAll(true);
+  }
+})();
+</script>
+</body>
+</html>
