@@ -88,6 +88,7 @@ O Pricer (~9 MB) vai comprimido (~2,5 MB) e o navegador guarda a cópia: nas vis
 | `COOKIE_SECURE` | segue o protocolo | `1` = cookie só por HTTPS (produção) |
 | `TRUST_PROXY` | só o proxy desta máquina | de quem aceitar o `X-Forwarded-For`. Com o Caddy na mesma máquina, deixe vazio. Proxy em outra máquina: o IP dele. `0` = não aceitar de ninguém |
 | `DATA_DIR` | `./data` | onde ficam os dados |
+| `EXIGIR_2FA_ADMIN` | 1 | administrador entra sempre com senha + código do celular (duas etapas). `0` tira a obrigação: só para teste ou emergência |
 | `URL_PUBLICA` | o endereço do pedido | endereço público do sistema (ex.: `https://app.lsfire.com.br`). Vai nos links dos e-mails dos chamados. Defina sempre em produção |
 | `SMTP_HOST` | vazio (e-mail desligado) | servidor de envio de e-mail dos chamados. Sem ele, os avisos ficam só dentro do app e o cliente vê o link de acompanhamento na tela |
 | `SMTP_PORT` / `SMTP_SECURE` | 587 / automático | porta do SMTP. `SMTP_SECURE=1` para SSL direto (porta 465); na 587 o envio usa STARTTLS |
@@ -97,7 +98,10 @@ O Pricer (~9 MB) vai comprimido (~2,5 MB) e o navegador guarda a cópia: nas vis
 
 ## 7. Primeiros passos no sistema (administrador)
 
-1. Entre como `admin` e troque a senha.
+1. Entre como `admin`, troque a senha e **ative a verificação em duas etapas**, obrigatória para administrador:
+   - leia o QR code com um aplicativo autenticador no celular (Microsoft Authenticator, Google Authenticator…);
+   - digite o código que aparece;
+   - guarde os 10 códigos de recuperação fora do celular (cofre de senhas ou papel em local seguro).
 2. **Configurações → Backup e restauração → Trazer os dados do claude.ai.** Envie o backup completo baixado no Pricer do claude.ai: cadastro, propostas etc. (detalhes em `LEIA-PRIMEIRO.md`).
 3. **Configurações → Usuários e permissões → Novo usuário** para cada pessoa:
    - nível no Pricer e perfil no Serviço de campo;
@@ -114,6 +118,7 @@ O Pricer (~9 MB) vai comprimido (~2,5 MB) e o navegador guarda a cópia: nas vis
 - **Exportação:** `GET /api/export`, um JSON com o serviço, o Pricer e os usuários. Os usuários vão sem as senhas.
 - **Importante:** o backup fica na mesma máquina. Copie a pasta `data/` (ou `data/backups/`) para fora dela, num NAS ou na nuvem, todos os dias.
 - **Os anexos do Pricer** ficam em `data/assets/` e entram no backup automático e na cópia da pasta `data/`.
+- **Registro de acessos:** `data/acessos.jsonl` (entradas, senhas erradas, bloqueios, duas etapas e ações de administrador) entra no backup. Os avisos de bloqueio da CSP ficam em `data/csp.jsonl`.
 - **Chamados:** as fotos enviadas pelo link ficam em `data/chamados-fotos/`, os links dos contratos em `data/chamados-links.json` e o registro de cada e-mail (enviado ou não) em `data/emails.jsonl`. Todos entram no backup automático.
 - **Arquivo de dados corrompido:** se um JSON de `data/` estiver cortado (ex.: queda de energia), o servidor não sobe e diz qual arquivo é, em vez de começar vazio e gravar por cima. Restaure aquele arquivo do backup mais recente e inicie de novo.
 
@@ -131,7 +136,9 @@ Os celulares pegam a versão nova do Serviço de campo sozinhos, na próxima abe
 
 ```bash
 cd servidor
-npm test                      # 70 + 50 + 67 verificações: login, permissões, sincronização, os ataques da auditoria e os chamados (sobe servidores temporários)
+npm test                      # 70 + 50 + 67 + 73 verificações: login, permissões, sincronização, os ataques da auditoria, os chamados e as duas etapas, o registro e a CSP (sobe servidores temporários)
+node test/acesso_test.mjs     # 73 verificações: duas etapas (obrigatória para administrador), registro de acessos, CSP e o comando de emergência do TI
+node test/csp_e2e_test.mjs    # navegador: ativa as duas etapas pela tela e usa o Pricer (PDF, Excel, leitura de PDF e imagem), o serviço e o chamado sem nenhum bloqueio de CSP
 node test/seguranca_test.mjs  # 50 verificações: os ataques da auditoria de nov/2026 (anexo com script, token de exemplo, aprovação forjada, histórico apagado, arquivo corrompido…)
 node test/chamados_test.mjs   # 67 verificações: chamado pelo link sem login, link do contrato, acompanhamento, regras da equipe, prazo de 24 h e e-mails (com um servidor de e-mail falso)
 node test/chamados_e2e_test.mjs # navegador: cliente abre pelo celular, gestora responde e agenda a visita, cliente acompanha (precisa do Playwright)
@@ -147,3 +154,13 @@ node test/migracao_test.mjs   # navegador: backup do Pricer → servidor, mesmo 
 - **Prazo:** 24 horas para a primeira resposta (mudar a situação ou mandar mensagem ao cliente). Vencido, a equipe recebe aviso no app e por e-mail, uma vez.
 - **E-mail:** configure as variáveis `SMTP_*`, `URL_PUBLICA` e, se quiser, `CHAMADOS_EMAIL` (seção 6) e reinicie. Com Microsoft 365, o servidor costuma ser `smtp.office365.com`, porta 587, e a caixa que envia precisa ter o envio autenticado por SMTP (SMTP AUTH) liberado pelo TI. Confira as tentativas em `data/emails.jsonl`.
 - **Proteções do link público:** no máximo 5 chamados a cada 15 minutos por endereço IP (e 120 no total), fotos só JPG/PNG/WEBP até 5 MB (4 por chamado), campo escondido contra robôs. O acompanhamento só abre com o código que vai no e-mail; ele não mostra telefone nem e-mail.
+
+## 12. Duas etapas, registro de acessos e CSP
+
+- **Administrador perdeu o celular:**
+  - entra com um dos códigos de recuperação;
+  - ou outro administrador desliga em Configurações → Usuários e permissões → Editar → "Desligar a verificação em duas etapas", e a pessoa configura de novo no próximo acesso.
+- **O único administrador perdeu o celular e os códigos:** na máquina do servidor, `systemctl stop lsfire`, `node tools/redefinir-2fa.mjs admin` (com `DATA_DIR=` se os dados não estiverem em `./data`) e `systemctl start lsfire`. Fica no registro.
+- **Relógio:** o código depende da hora. Mantenha o relógio do servidor sincronizado (NTP; no Ubuntu, `timedatectl` mostra "System clock synchronized: yes").
+- **Registro de acessos:** Configurações → Usuários e permissões → Registro de acessos, ou o arquivo `data/acessos.jsonl`.
+- **CSP:** o servidor já manda a política. Não acrescente outra no proxy. Depois de cada atualização, confira se `data/csp.jsonl` continua vazio.

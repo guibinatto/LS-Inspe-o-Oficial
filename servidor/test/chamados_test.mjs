@@ -55,7 +55,7 @@ const esperaEmail = async (f, ms = 5000) => { for (let i = 0; i < ms / 100 && !c
 function sobe(env = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "lsf-ch-"));
   const porta = 19000 + Math.floor(Math.random() * 900);
-  const p = spawn(process.execPath, [SERVER], { env: Object.assign({}, process.env, { DATA_DIR: dir, PORT: String(porta), ADMIN_SENHA_INICIAL: "Inicial123", BACKUP_INTERVAL_HORAS: "0", COOKIE_SECURE: "0" }, env), stdio: ["ignore", "pipe", "pipe"] });
+  const p = spawn(process.execPath, [SERVER], { env: Object.assign({}, process.env, { DATA_DIR: dir, PORT: String(porta), ADMIN_SENHA_INICIAL: "Inicial123", EXIGIR_2FA_ADMIN: "0", BACKUP_INTERVAL_HORAS: "0", COOKIE_SECURE: "0" }, env), stdio: ["ignore", "pipe", "pipe"] });
   const s = { p, dir, base: "http://127.0.0.1:" + porta, log: "", saiu: null };
   p.stdout.on("data", (d) => (s.log += d)); p.stderr.on("data", (d) => (s.log += d)); p.on("exit", (c) => (s.saiu = c));
   return s;

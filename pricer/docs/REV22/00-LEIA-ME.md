@@ -134,4 +134,18 @@ Evolução da REV21 com o mesmo motor de cálculo, sem nenhuma diferença nos va
     - **Onde:** Pricer, Serviço de campo, tela de entrada e página de chamados.
     - **PDF da proposta e relatório impresso do serviço:** mudou só a letra, que passou a ser Arial (antes era Barlow quando havia internet). A diagramação é a mesma.
     - **Conferido:** acessibilidade sem violações (claro e escuro), nenhuma palavra cortada de 320 a 1024 px e cálculos idênticos.
+37. Segurança do servidor: verificação em duas etapas, registro de acessos e política de conteúdo (CSP).
+    - **Duas etapas:** depois da senha, um código de 6 dígitos do aplicativo autenticador do celular.
+      - Obrigatória para administrador; opcional para os demais (Sua conta → Verificação em duas etapas).
+      - QR code na ativação e 10 códigos de recuperação de uso único.
+      - Código errado conta no bloqueio da senha.
+      - Quem perdeu o celular: outro administrador desliga, ou o TI roda `tools/redefinir-2fa.mjs`.
+    - **Registro de acessos:** entradas, senhas erradas, bloqueios, saídas, duas etapas e ações de administrador, com data, endereço e navegador, sem nenhuma senha nem código.
+      - Fica em Configurações › Usuários e permissões › Registro de acessos, com filtros e CSV.
+      - No servidor, em `data/acessos.jsonl`.
+    - **CSP:** o navegador só roda o código do próprio app. Os scripts da página entram pela impressão digital, as bibliotecas vêm só dos dois CDNs conhecidos e nenhum `onclick` escrito no HTML roda. Bloqueios são avisados ao servidor (`data/csp.jsonl`).
+      - Teste: um script injetado, um `onerror` e um script de outro site ficam bloqueados.
+      - PDF, Excel, leitura de PDF, leitura de imagem, Serviço de campo e chamados funcionam sem nenhum bloqueio.
+    - **Só no servidor:** no claude.ai e no arquivo local nada disso muda.
+    - **Testes:** `servidor/test/acesso_test.mjs` (73) e `csp_e2e_test.mjs` (navegador). Detalhes em `servidor/SEGURANCA.md`.
 17. Manual de utilização: `pricer/docs/manual/` (DOCX, PDF, guia rápido, capturas e relatório de cobertura).

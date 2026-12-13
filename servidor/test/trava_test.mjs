@@ -3,7 +3,7 @@
 import { spawn, execSync } from 'child_process'; import fs from 'fs'; import os from 'os'; import path from 'path'; import { createRequire } from 'module';
 const require = createRequire(import.meta.url); const { chromium } = require(execSync('npm root -g').toString().trim() + '/playwright');
 const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'lsf-trava-')); const PORT = 18900 + Math.floor(Math.random() * 90); const BASE = 'http://127.0.0.1:' + PORT;
-const srv = spawn(process.execPath, [path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'server.js')], { env: { ...process.env, DATA_DIR: DIR, PORT: String(PORT), ADMIN_SENHA_INICIAL: 'Inicial123', BACKUP_INTERVAL_HORAS: '0', COOKIE_SECURE: '0' }, stdio: 'ignore' });
+const srv = spawn(process.execPath, [path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'server.js')], { env: { ...process.env, DATA_DIR: DIR, PORT: String(PORT), ADMIN_SENHA_INICIAL: 'Inicial123', EXIGIR_2FA_ADMIN: "0", BACKUP_INTERVAL_HORAS: '0', COOKIE_SECURE: '0' }, stdio: 'ignore' });
 const espera = async () => { for (let i = 0; i < 60; i++) { try { if ((await fetch(BASE + '/api/health')).ok) return; } catch {} await new Promise((r) => setTimeout(r, 100)); } throw new Error('servidor não subiu'); };
 const api = () => { let ck = ''; return async (m, u, b) => { const r = await fetch(BASE + u, { method: m, headers: { 'Content-Type': 'application/json', 'X-LSF': '1', ...(ck ? { Cookie: ck } : {}) }, body: b ? JSON.stringify(b) : undefined }); const sc = r.headers.get('set-cookie'); if (sc) ck = sc.split(';')[0]; return { st: r.status, j: await r.json().catch(() => null), ck: () => ck }; }; };
 let falhas = 1;

@@ -7328,6 +7328,9 @@ ${root.innerHTML}
     w.document.open();
     w.document.write(html);
     w.document.close();
+    // a janela herda a política de conteúdo (CSP) do app, que não roda "onclick" escrito no HTML: o botão é ligado daqui
+    // (o arquivo baixado continua com o onclick, porque abre fora do app)
+    try { const bt = w.document.querySelector(".print-bar"); if (bt) { bt.removeAttribute("onclick"); bt.addEventListener("click", () => w.print()); } } catch {}
     // Aguarda as imagens e fontes carregarem antes de imprimir
     setTimeout(() => { try { w.focus(); w.print(); } catch {} }, 1500);
   };

@@ -29,6 +29,14 @@
   .erro { color: var(--bad); font-size: 13.5px; margin-top: 12px; min-height: 18px; }
   .rodape { padding: 12px 22px 16px; font-family: var(--f-cond); font-weight: 700; font-size: 12px; letter-spacing: .08em; color: var(--or-ink); text-align: center; border-top: 1px solid var(--line); }
   [hidden] { display: none !important; }
+  .qr { display: flex; justify-content: center; margin: 10px 0 4px; }
+  .qr svg { width: 190px; height: 190px; background: #fff; border: 1px solid var(--line); }
+  .chave { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px; letter-spacing: .04em; text-align: center; background: var(--bg); border: 1px dashed var(--line2); border-radius: 3px; padding: 8px; word-break: break-all; }
+  .codigos { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 15px; background: var(--bg); border: 1px solid var(--line); border-radius: 3px; padding: 10px 14px; margin: 10px 0; }
+  .acoes2 { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .acoes2 button { width: auto; margin-top: 0; flex: 1 1 auto; }
+  .bsec { background: transparent !important; color: var(--ink2) !important; border: 1px solid var(--line2) !important; }
+  .aviso { background: var(--or-soft, #FFF2EA); border-left: 3px solid var(--or); padding: 8px 10px; font-size: 13.5px; margin: 0 0 10px; }
 </style>
 </head>
 <body>
@@ -50,6 +58,33 @@
     <button id="bTroca">Salvar e continuar</button>
     <div class="erro" id="eTroca" role="alert"></div>
   </form>
+  <form id="fCodigo" hidden>
+    <h1>Verificação em duas etapas</h1>
+    <p class="sub">Digite o código de 6 dígitos que aparece no aplicativo autenticador do seu celular.</p>
+    <label for="codigo">Código</label><input id="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="11" required>
+    <p class="sub" style="margin-top:6px">Sem o celular? Use um dos códigos de recuperação (ex.: a1b2c-3d4e5). Cada um vale uma vez.</p>
+    <button id="bCodigo">Confirmar</button>
+    <div class="erro" id="eCodigo" role="alert"></div>
+  </form>
+  <form id="fAtivar" hidden>
+    <h1>Ative a verificação em duas etapas</h1>
+    <p class="aviso" id="avAtivar">Obrigatória para administrador: além da senha, o login pede um código do celular.</p>
+    <p class="sub">1. Instale um aplicativo autenticador no celular (Microsoft Authenticator, Google Authenticator ou outro).<br>2. No aplicativo, adicione uma conta lendo este QR code:</p>
+    <div class="qr" id="qr" role="img" aria-label="QR code para o aplicativo autenticador"></div>
+    <p class="sub" style="margin:4px 0">Ou digite esta chave no aplicativo:</p>
+    <div class="chave" id="chave"></div>
+    <label for="codigoAtivar">3. Digite o código de 6 dígitos que o aplicativo mostra</label><input id="codigoAtivar" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
+    <button id="bAtivar">Ativar</button>
+    <div class="erro" id="eAtivar" role="alert"></div>
+  </form>
+  <form id="fCodigos" hidden>
+    <h1>Guarde os códigos de recuperação</h1>
+    <p class="sub">Se perder o celular, cada código abaixo serve uma vez no lugar do código do aplicativo. Guarde num lugar seguro (fora do celular). Eles não aparecem de novo.</p>
+    <div class="codigos" id="listaCodigos"></div>
+    <div class="acoes2"><button type="button" class="bsec" id="bCopiar">Copiar</button><button type="button" class="bsec" id="bBaixar">Baixar arquivo</button></div>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:14px"><input type="checkbox" id="guardei" style="width:auto"> Guardei os códigos</label>
+    <button id="bContinuar" disabled>Continuar</button>
+  </form>
   <div class="rodape">A FORÇA DA ÁGUA É A NOSSA FORÇA</div>
 </main>
 <script>
@@ -60,11 +95,28 @@ try { var t = localStorage.getItem("lspricer.tema"); if (t === "light" || t === 
   if (!/^\/[A-Za-z0-9_\-\/.?=&#%]*$/.test(volta) || volta.indexOf('//') === 0) volta = '';
   if (qs.get('troca')) document.getElementById('eEntrar').textContent = 'Entre de novo para trocar a senha provisória.';
   if (qs.get('semacesso')) document.getElementById('eEntrar').textContent = 'Seu usuário não tem acesso liberado. Fale com o administrador.';
-  var senhaAtual = '', me = null;
+  var senhaAtual = '', me = null, desafio = '';
+  var formas = ['fEntrar', 'fTroca', 'fCodigo', 'fAtivar', 'fCodigos'];
+  function mostra(id, foco) { formas.forEach(function (f) { document.getElementById(f).hidden = f !== id; }); var el = document.getElementById(foco); if (el) el.focus(); }
+  function apiGet(url) { return fetch(url, { credentials: 'same-origin', headers: { 'X-LSF': '1' } }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || ('Erro ' + r.status)); return j; }); }); }
   function api(url, corpo) {
     return fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-LSF': '1' }, body: JSON.stringify(corpo || {}) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || ('Erro ' + r.status)); return j; }); });
   }
+  // depois do login: trocar a senha provisória, ativar as duas etapas (administrador) ou seguir para o app
+  function depois() {
+    if (me && me.trocarSenha) return mostra('fTroca', 'nova');
+    if (me && me.configurar2fa) return ativar();
+    seguir();
+  }
+  function ativar() {
+    mostra('fAtivar', 'codigoAtivar'); document.getElementById('avAtivar').hidden = !(me && me.doisObrigatorio);
+    api('/api/2fa/iniciar').then(function (j) {
+      document.getElementById('qr').innerHTML = j.qr; // SVG gerado pelo servidor (só quadrados), não vem de dado digitado
+      document.getElementById('chave').textContent = j.segredo;
+    }).catch(function (x) { document.getElementById('eAtivar').textContent = x.message; });
+  }
+  var codigosTxt = '';
   function seguir() {
     var destino = me && me.nivelPricer >= 1 ? (volta || '/') : '/servico/';
     if (me && me.nivelPricer < 1 && volta.indexOf('/servico') === 0) destino = volta;
@@ -74,9 +126,8 @@ try { var t = localStorage.getItem("lspricer.tema"); if (t === "light" || t === 
     e.preventDefault(); var b = document.getElementById('bEntrar'), er = document.getElementById('eEntrar'); er.textContent = ''; b.disabled = true;
     senhaAtual = document.getElementById('senha').value;
     api('/api/login', { login: document.getElementById('login').value, senha: senhaAtual }).then(function (j) {
-      me = j.me;
-      if (me.trocarSenha) { document.getElementById('fEntrar').hidden = true; document.getElementById('fTroca').hidden = false; document.getElementById('nova').focus(); return; }
-      seguir();
+      if (j.precisa2fa) { desafio = j.desafio; return mostra('fCodigo', 'codigo'); }
+      me = j.me; depois();
     }).catch(function (x) { er.textContent = x.message; }).finally(function () { b.disabled = false; });
   });
   document.getElementById('fTroca').addEventListener('submit', function (e) {
@@ -84,8 +135,38 @@ try { var t = localStorage.getItem("lspricer.tema"); if (t === "light" || t === 
     var n = document.getElementById('nova').value;
     if (n !== document.getElementById('nova2').value) { er.textContent = 'As duas senhas não são iguais.'; return; }
     b.disabled = true;
-    api('/api/senha', { atual: senhaAtual, nova: n }).then(seguir).catch(function (x) { er.textContent = x.message; }).finally(function () { b.disabled = false; });
+    api('/api/senha', { atual: senhaAtual, nova: n }).then(function () { return apiGet('/api/me'); }).then(function (m) { me = m; depois(); }).catch(function (x) { er.textContent = x.message; }).finally(function () { b.disabled = false; });
   });
+  document.getElementById('fCodigo').addEventListener('submit', function (e) {
+    e.preventDefault(); var b = document.getElementById('bCodigo'), er = document.getElementById('eCodigo'); er.textContent = ''; b.disabled = true;
+    api('/api/login/2fa', { desafio: desafio, codigo: document.getElementById('codigo').value }).then(function (j) {
+      me = j.me;
+      if (j.recuperacao) { er.textContent = 'Você entrou com um código de recuperação. Restam ' + j.restantes + '. Gere novos em "Sua conta" no Pricer.'; setTimeout(depois, 2500); return; }
+      depois();
+    }).catch(function (x) {
+      er.textContent = x.message; document.getElementById('codigo').value = '';
+      if (/Entre de novo/.test(x.message)) setTimeout(function () { mostra('fEntrar', 'senha'); document.getElementById('eEntrar').textContent = x.message; }, 1500);
+    }).finally(function () { b.disabled = false; });
+  });
+  document.getElementById('fAtivar').addEventListener('submit', function (e) {
+    e.preventDefault(); var b = document.getElementById('bAtivar'), er = document.getElementById('eAtivar'); er.textContent = ''; b.disabled = true;
+    api('/api/2fa/ativar', { codigo: document.getElementById('codigoAtivar').value }).then(function (j) {
+      codigosTxt = j.codigos.join('\n');
+      document.getElementById('listaCodigos').innerHTML = j.codigos.map(function (c) { return '<span>' + c.replace(/[^0-9a-z-]/g, '') + '</span>'; }).join('');
+      if (me) me.configurar2fa = false; mostra('fCodigos', 'bCopiar');
+    }).catch(function (x) { er.textContent = x.message; }).finally(function () { b.disabled = false; });
+  });
+  document.getElementById('bCopiar').addEventListener('click', function () { var b = this; try { navigator.clipboard.writeText(codigosTxt).then(function () { b.textContent = 'Copiado'; }); } catch (e) { b.textContent = 'Selecione e copie'; } });
+  document.getElementById('bBaixar').addEventListener('click', function () {
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['LS Fire — códigos de recuperação (login ' + ((me && me.login) || '') + ')\nCada código vale uma vez.\n\n' + codigosTxt + '\n'], { type: 'text/plain' }));
+    a.download = 'lsfire-codigos-recuperacao.txt'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  });
+  document.getElementById('guardei').addEventListener('change', function () { document.getElementById('bContinuar').disabled = !this.checked; });
+  document.getElementById('fCodigos').addEventListener('submit', function (e) { e.preventDefault(); seguir(); });
+  // administrador mandado para cá por ainda não ter as duas etapas (já está com a sessão aberta)
+  // ativação pedida pela pessoa (Sua conta → Ativar), sem ser obrigatória
+  if (qs.get('ativar2fa')) { apiGet('/api/me').then(function (m) { me = m; if (m.doisFatores) seguir(); else ativar(); }).catch(function () {}); }
+  else if (qs.get('duasetapas')) { apiGet('/api/me').then(function (m) { me = m; if (m.trocarSenha || m.configurar2fa) depois(); else seguir(); }).catch(function () {}); }
   document.getElementById('login').focus();
 })();
 </script>

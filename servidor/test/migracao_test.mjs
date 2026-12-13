@@ -15,7 +15,7 @@ const PRICER = path.resolve(AQUI, "../app/pricer.html");
 const DIR = fs.mkdtempSync(path.join(os.tmpdir(), "lsf-mig-"));
 const PORTA = 20000 + Math.floor(Math.random() * 1000), BASE = "http://127.0.0.1:" + PORTA;
 const ok = [], falha = []; const confere = (n, c, d) => (c ? ok : falha).push(n + (d !== undefined ? " (" + d + ")" : ""));
-const srv = spawn(process.execPath, [path.join(AQUI, "..", "server.js")], { env: Object.assign({}, process.env, { DATA_DIR: DIR, PORT: String(PORTA), ADMIN_SENHA_INICIAL: "Inicial123", BACKUP_INTERVAL_HORAS: "0", COOKIE_SECURE: "0" }), stdio: "ignore" });
+const srv = spawn(process.execPath, [path.join(AQUI, "..", "server.js")], { env: Object.assign({}, process.env, { DATA_DIR: DIR, PORT: String(PORTA), ADMIN_SENHA_INICIAL: "Inicial123", EXIGIR_2FA_ADMIN: "0", BACKUP_INTERVAL_HORAS: "0", COOKIE_SECURE: "0" }), stdio: "ignore" });
 let cookie = "";
 const api = async (m, u, c) => { const r = await fetch(BASE + u, { method: m, headers: Object.assign({ "Content-Type": "application/json", "X-LSF": "1" }, cookie ? { Cookie: cookie } : {}), body: c === undefined ? undefined : JSON.stringify(c) }); const sc = r.headers.get("set-cookie"); if (sc) cookie = sc.split(";")[0]; return { status: r.status, j: await r.json() }; };
 const total = (p) => p.evaluate(() => { const k = [...document.querySelectorAll(".ctx-kpis .k")].find((d) => /Valor total/i.test(d.querySelector("span").innerText)); return k ? k.querySelector("b").innerText : ""; });

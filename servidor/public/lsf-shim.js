@@ -14,7 +14,7 @@
   function erroDe(r, j) { var e = new Error((j && j.error) || ('Erro ' + r.status)); e.code = r.status === 403 ? 'permission_denied' : r.status === 404 ? 'not_found' : r.status === 429 ? 'rate_limited' : r.status === 401 ? 'unauthenticated' : 'unavailable'; e.status = r.status; return e; }
   function chama(url, corpo, metodo) {
     return fetch(url, { method: metodo || (corpo === undefined ? 'GET' : 'POST'), credentials: 'same-origin', headers: H, body: corpo === undefined ? undefined : JSON.stringify(corpo) })
-      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (r.status === 401) { sair(); throw erroDe(r, j); } if (!r.ok) throw erroDe(r, j); return j; }); });
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (r.status === 401) { sair(); throw erroDe(r, j); } if (r.status === 403 && j && j.configurar2fa) { location.replace('/login?duasetapas=1'); throw erroDe(r, j); } if (r.status === 403 && j && j.trocarSenha) { location.replace('/login?troca=1'); throw erroDe(r, j); } if (!r.ok) throw erroDe(r, j); return j; }); });
   }
   function me() { return meP || (meP = chama('/api/me')); }
   var clone = function (x) { return x == null ? x : JSON.parse(JSON.stringify(x)); };

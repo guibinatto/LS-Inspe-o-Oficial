@@ -4383,7 +4383,7 @@
   async function nmLista() { const el = document.querySelector('[data-nmlista]'); if (!el || el.dataset.ok) return; el.dataset.ok = '1';
     try { const L = await REG.numerosReservados(); el.innerHTML = L.length ? `<div class="tw"><table class="t"><thead><tr><th>Número</th><th>Série</th><th>Quando</th><th>Quem</th></tr></thead><tbody>${L.slice(0, 30).map((x) => `<tr><td><b>${esc(x.numero)}</b></td><td>${esc(REG.NUM_SERIES[x.serie] || x.serie)}</td><td>${esc(fmtAt(x.at))}</td><td>${who(x.by)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="sub">Nenhum número reservado ainda.</p>'; fillNames(el); } catch (er) { el.innerHTML = '<p class="sub">Não consegui ler os números reservados: ' + esc(errMsg(er)) + '</p>'; } }
   function vAcessos() {
-    if (LSF()) return usuariosServidorCard() + vAcessos0();
+    if (LSF()) return usuariosServidorCard() + registroAcessosCard() + vAcessos0();
     return vAcessos0();
   }
   // onde e como se inclui uma pessoa: depende de onde o Pricer está rodando
@@ -5494,7 +5494,7 @@
   }
   function bindCadastro() {
     const tab = ui.cad || 'insumos';
-    if (tab === 'acessos') { fillNames($('#app')); if (LSF()) carregaUsuarios(); }
+    if (tab === 'acessos') { fillNames($('#app')); if (LSF()) { carregaUsuarios(); carregaRegistro(); } }
     const ao = $('[data-areaown]'); if (ao && REG.areasConfiguradas()) { const ids = (REG.acessos || {})[ao.dataset.areaown] || []; if (ids.length) REG.names(ids).then((n) => { const el = $('[data-areaown]'); if (el) el.textContent = ids.map((i) => n[i] || 'alguém').join(', '); }); }
     if (tab === 'tabelas') bindGrid();
     if (tab === 'importar') bindImportar();
@@ -5725,6 +5725,8 @@
   document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); buscaAbrir(); } });
   function modal(html, bind) {
     const o = $('#overlay'); o.innerHTML = `<div class="modal" role="dialog" aria-modal="true"><div class="card">${html}</div></div>`;
+    // o leitor de tela anuncia a janela pelo título (o primeiro h2 ou h3 dela)
+    { const t = o.querySelector('.modal h2, .modal h3'); if (t) { t.id = t.id || 'modalTitulo'; o.querySelector('.modal').setAttribute('aria-labelledby', t.id); } }
     setTimeout(() => decorar(o), 0);
     setTimeout(() => { if (!o.contains(document.activeElement)) { const f = o.querySelector('input:not([type=hidden]):not([disabled]),select,textarea,button'); if (f) f.focus(); } }, 0);
     const close = () => { o.innerHTML = ''; };
@@ -6069,7 +6071,26 @@
     modal(`<h2>${esc(lsfMe.nome || lsfMe.login)}</h2><div class="kv pcro"><div>Login</div><div>${esc(lsfMe.login)}</div><div>LS Pricer</div><div>${esc(NOME_NIVEL[lsfMe.pricer] || lsfMe.pricer)}</div><div>Serviço de campo</div><div>${esc(NOME_SVC[lsfMe.servico] || lsfMe.servico)}</div></div>
       <h3 style="margin:14px 0 6px">Trocar a senha</h3><div class="fields"><div class="f span2"><label for="csAtual">Senha atual</label><input id="csAtual" type="password" autocomplete="current-password"></div>
       <div class="f span2"><label for="csNova">Senha nova (8+ caracteres, letras e números)</label><input id="csNova" type="password" autocomplete="new-password"></div></div>
-      <div class="docbar" style="margin-top:12px"><button class="btn" id="csOk">Trocar a senha</button><button class="btn" id="csSair" data-ico="lock">Sair</button><button class="btn" data-close>Fechar</button></div>`, (o, close) => {
+      <div class="docbar" style="margin-top:12px"><button class="btn" id="csOk">Trocar a senha</button><button class="btn" id="csSair" data-ico="lock">Sair</button><button class="btn" data-close>Fechar</button></div>
+      <h3 style="margin:18px 0 6px">Verificação em duas etapas</h3><div id="cs2fa" class="sub">Carregando…</div>`, (o, close) => {
+      // duas etapas: estado, ativar (na tela de entrada), novos códigos de recuperação e desativar (se não for obrigatória)
+      const dois = async () => {
+        const el = $('#cs2fa', o); if (!el) return; let st;
+        try { st = await window.LSF.api('/api/2fa'); } catch (er) { el.textContent = 'Não consegui ler: ' + errMsg(er); return; }
+        el.innerHTML = st.ativo
+          ? `<p style="margin:0 0 8px"><span class="pill ok">ativa</span> desde ${esc(fmtAt(st.desde))} · ${st.restantes} código(s) de recuperação sobrando${st.obrigatorio ? ' · obrigatória para administrador' : ''}.</p>
+             <div class="fields"><div class="f span2"><label for="cs2Cod">Código do aplicativo (6 dígitos)</label><input id="cs2Cod" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></div>${st.obrigatorio ? '' : '<div class="f span2"><label for="cs2Senha">Senha (só para desativar)</label><input id="cs2Senha" type="password" autocomplete="current-password"></div>'}</div>
+             <div class="docbar" style="margin-top:8px"><button class="btn" id="cs2Novos">Gerar novos códigos de recuperação</button>${st.obrigatorio ? '' : '<button class="btn" id="cs2Off">Desativar</button>'}</div><div id="cs2Lista"></div>`
+          : `<p style="margin:0 0 8px">Desativada. Com ela, além da senha o login pede um código que muda a cada 30 segundos no aplicativo autenticador do celular.</p><div class="docbar"><button class="btn pri" id="cs2On">Ativar</button></div>`;
+        const on = $('#cs2On', o); if (on) on.onclick = () => { location.href = '/login?ativar2fa=1&volta=' + encodeURIComponent('/'); };
+        const nv = $('#cs2Novos', o); if (nv) nv.onclick = async () => {
+          try { const r = await window.LSF.api('/api/2fa/codigos', { codigo: $('#cs2Cod', o).value }); $('#cs2Lista', o).innerHTML = `<p class="sub" style="margin:10px 0 4px">Novos códigos (os anteriores deixaram de valer). Guarde fora do celular; cada um vale uma vez:</p><pre class="codebox">${esc(r.codigos.join('\n'))}</pre>`; toast('Novos códigos gerados'); }
+          catch (er) { toast(errMsg(er)); } };
+        const off = $('#cs2Off', o); if (off) off.onclick = async () => {
+          if (!await DLG.confirmar('Desativar a verificação em duas etapas? O login volta a pedir só a senha.')) return;
+          try { await window.LSF.api('/api/2fa/desligar', { senha: $('#cs2Senha', o).value, codigo: $('#cs2Cod', o).value }); toast('Duas etapas desativadas'); dois(); } catch (er) { toast(errMsg(er)); } };
+      };
+      dois();
       $('#csOk', o).onclick = async () => { try { await window.LSF.api('/api/senha', { atual: $('#csAtual', o).value, nova: $('#csNova', o).value }); close(); toast('Senha trocada'); } catch (er) { toast(errMsg(er)); } };
       $('#csSair', o).onclick = async () => { if (dirty && assinatura() !== ui.assinaturaAberta && !await DLG.confirmar('Há alterações não salvas nesta proposta. Sair mesmo assim?')) return; window.LSF.sair(); };
     });
@@ -6145,16 +6166,52 @@
       <p class="sub" style="margin:0 0 8px">Cada pessoa tem um nível no <b>LS Pricer</b> e um perfil no <b>Serviço de campo</b>, separados. Quem é só de Service ou Assistência Técnica fica com o Pricer em <b>Sem acesso</b>: não recebe o Pricer, nem propostas, preços, custos ou margens. Técnico e Cliente não recebem valores de contrato.</p>
       ${adm ? '<div class="docbar" style="margin:0 0 8px"><button class="btn sm pri" data-lsfnovo data-ico="plus">Novo usuário</button></div><div id="lsfUsersBody" class="sub" style="max-width:none;overflow-x:auto">Carregando…</div>' : `<p class="sub" style="margin:0">Seu acesso: Pricer <b>${esc(NOME_NIVEL[lsfMe.pricer])}</b> · Serviço de campo <b>${esc(NOME_SVC[lsfMe.servico])}</b>. Só o administrador altera usuários.</p>`}</section>`;
   }
+  // registro de acessos do servidor (administrador): entradas, senhas erradas, bloqueios, duas etapas e ações de administrador
+  const FILTRO_REG = { todos: '', entradas: 'login_ok,2fa_ok,2fa_recuperacao,logout', falhas: 'login_falhou,login_bloqueado,login_inativo,2fa_falhou,senha_troca_falhou,acesso_negado', admin: 'usuario_criado,usuario_alterado,2fa_desligado_admin,2fa_redefinido_ti,backup_manual,exportacao,importacao,link_chamado', duas: '2fa_pedido,2fa_ok,2fa_falhou,2fa_recuperacao,2fa_ativado,2fa_desativado,2fa_codigos,2fa_desligado_admin,2fa_redefinido_ti' };
+  function registroAcessosCard() {
+    if (!LSF() || !lsfMe || lsfMe.pricer !== 'admin') return '';
+    return `<section class="card" id="lsfReg"><h2>Registro de acessos <span class="sub">quem entrou, de onde e o que o administrador fez</span></h2>
+      <div class="pnfil" style="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px">
+        <label class="vh" for="rgTipo">Tipo</label><select id="rgTipo"><option value="todos">Todos os eventos</option><option value="entradas">Entradas e saídas</option><option value="falhas">Falhas e bloqueios</option><option value="duas">Duas etapas</option><option value="admin">Ações de administrador</option></select>
+        <label class="vh" for="rgLogin">Login</label><input id="rgLogin" type="search" placeholder="Login" style="max-width:180px">
+        <label class="vh" for="rgDesde">Desde</label><input id="rgDesde" type="date" title="Desde">
+        <button class="btn sm" id="rgFiltrar">Filtrar</button><button class="btn sm" id="rgCsv">Baixar CSV</button></div>
+      <div id="rgBody" class="sub" style="max-width:none">Carregando…</div></section>`;
+  }
+  let regUltimo = [];
+  async function carregaRegistro() {
+    const el = document.getElementById('rgBody'); if (!el) return;
+    const q = new URLSearchParams({ limite: '500', tipo: FILTRO_REG[($('#rgTipo') || {}).value || 'todos'] || '', login: (($('#rgLogin') || {}).value || '').trim() });
+    const d = ($('#rgDesde') || {}).value; if (d) q.set('desde', new Date(d + 'T00:00:00').toISOString());
+    try {
+      const { eventos, nomes } = await window.LSF.api('/api/admin/acessos?' + q.toString()); regUltimo = eventos.map((e) => Object.assign({ nomeTipo: nomes[e.tipo] || e.tipo }, e));
+      const ruim = /falhou|bloqueado|inativo|negado/;
+      el.innerHTML = eventos.length ? `<div class="tw" style="max-height:480px;overflow:auto"><table class="t"><thead><tr><th>Quando</th><th>Evento</th><th>Login</th><th>Por</th><th>Endereço</th><th>Detalhe</th></tr></thead><tbody>${regUltimo.map((e) => `<tr>
+        <td style="white-space:nowrap">${esc(new Date(e.em).toLocaleString('pt-BR'))}</td><td>${ruim.test(e.tipo) ? `<b class="bad-t">${esc(e.nomeTipo)}</b>` : esc(e.nomeTipo)}</td><td>${esc(e.login || '—')}</td><td>${esc(e.por || '')}</td>
+        <td><small class="sub">${esc(e.ip || '')}</small></td><td><small class="sub" title="${esc(e.ua || '')}">${esc(e.detalhe || '')}</small></td></tr>`).join('')}</tbody></table></div><p class="sub" style="margin:6px 0 0">${eventos.length} evento(s)${eventos.length >= 500 ? ' (os 500 mais recentes; use os filtros para ver mais antigos)' : ''}. O registro fica no servidor em data/acessos.jsonl e entra no backup.</p>` : 'Nenhum evento com este filtro.';
+    } catch (er) { el.textContent = 'Não consegui carregar o registro: ' + errMsg(er); }
+  }
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('#rgFiltrar')) { carregaRegistro(); return; }
+    if (e.target.closest('#rgCsv')) {
+      const cel = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+      const csv = [['Quando', 'Evento', 'Login', 'Por', 'Endereço', 'Navegador', 'Detalhe'].map(cel).join(';')].concat(regUltimo.map((x) => [new Date(x.em).toLocaleString('pt-BR'), x.nomeTipo, x.login, x.por, x.ip, x.ua, x.detalhe].map(cel).join(';'))).join('\r\n');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' })); a.download = 'registro-acessos-' + new Date().toISOString().slice(0, 10) + '.csv';
+      document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    }
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target && e.target.id === 'rgLogin') carregaRegistro(); });
   let lsfVinc = null;
   async function carregaUsuarios() {
     const el = document.getElementById('lsfUsersBody'); if (!el) return;
     try {
       const [{ usuarios }, vinc] = await Promise.all([window.LSF.api('/api/usuarios'), window.LSF.api('/api/svc/vinculos').catch(() => ({ tecnicos: [], contratos: [] }))]); lsfVinc = vinc;
       const tec = (id) => (vinc.tecnicos.find((t) => String(t.id) === String(id)) || {}).nome; const ctr = (id) => { const c = vinc.contratos.find((x) => String(x.id) === String(id)); return c ? c.codigo + ' · ' + c.cliente : ''; };
-      el.innerHTML = `<div class="tw"><table class="t"><thead><tr><th>Nome</th><th>Login</th><th>LS Pricer</th><th>Serviço de campo</th><th>Ligado a</th><th>Situação</th><th>Último acesso</th><th><span class="vh">Ações</span></th></tr></thead><tbody>${usuarios.map((u) => `<tr>
+      el.innerHTML = `<div class="tw"><table class="t"><thead><tr><th>Nome</th><th>Login</th><th>LS Pricer</th><th>Serviço de campo</th><th>Ligado a</th><th>Situação</th><th>Duas etapas</th><th>Último acesso</th><th><span class="vh">Ações</span></th></tr></thead><tbody>${usuarios.map((u) => `<tr>
         <td><b>${esc(u.nome)}</b>${u.email ? `<br><small class="sub">${esc(u.email)}</small>` : ''}</td><td>${esc(u.login)}</td><td>${esc(NOME_NIVEL[u.pricer] || u.pricer)}</td><td>${esc(u.pricer === 'admin' ? 'Administrador' : NOME_SVC[u.servico] || u.servico)}</td>
         <td>${u.servico === 'tecnico' && u.tecnicoId != null ? esc('Técnico: ' + (tec(u.tecnicoId) || u.tecnicoId)) : u.servico === 'cliente' ? esc('Contrato: ' + (ctr(u.clienteId) || u.clienteId)) : '—'}</td>
         <td>${u.ativo ? (u.trocarSenha ? '<span class="pill warn">senha provisória</span>' : '<span class="pill ok">ativo</span>') : '<span class="pill bad">desativado</span>'}</td>
+        <td>${u.doisFatores ? '<span class="pill ok">ativa</span>' : u.pricer === 'admin' ? '<span class="pill warn">falta ativar</span>' : '<small class="sub">não</small>'}</td>
         <td><small class="sub">${u.ultimoLogin ? esc(new Date(u.ultimoLogin).toLocaleString('pt-BR')) : 'nunca'}</small></td><td><button class="btn sm" data-lsfedit="${esc(u.id)}">Editar</button></td></tr>`).join('')}</tbody></table></div>`;
       el._usuarios = usuarios;
     } catch (er) { el.textContent = 'Não consegui carregar os usuários: ' + errMsg(er); }
@@ -6174,7 +6231,8 @@
       <div class="f span2" data-lucli><label for="luCli">Contrato do cliente</label><select id="luCli"><option value="">—</option>${vinc.contratos.map((c) => `<option value="${esc(c.id)}"${String(c.id) === String(u.clienteId) ? ' selected' : ''}>${esc(c.codigo + ' · ' + c.cliente)}</option>`).join('')}</select></div>
       <div class="f span2"><label for="luSenha">${novo ? 'Senha provisória' : 'Redefinir senha (deixe vazio para manter)'}</label><input id="luSenha" type="text" autocomplete="off" placeholder="8+ caracteres, letras e números"></div>
       ${novo ? '' : `<div class="f span2"><label class="chkl" style="display:flex;gap:8px;align-items:center;justify-content:flex-start;text-align:left"><input type="checkbox" id="luAtivo"${u.ativo ? ' checked' : ''}> <span>Ativo (desmarque para bloquear o acesso)</span></label></div>`}</div>
-      <p class="sub" style="margin:8px 0 0">Na primeira entrada (ou depois de redefinir), a pessoa troca a senha. O Administrador do Pricer também administra o Serviço de campo.</p>
+      ${!novo && u.doisFatores && u.id !== lsfMe.id ? `<div class="f span2"><label class="chkl" style="display:flex;gap:8px;align-items:center;justify-content:flex-start;text-align:left"><input type="checkbox" id="luDesl2fa"> <span>Desligar a verificação em duas etapas (perdeu o celular e os códigos). A pessoa configura de novo no próximo acesso${u.pricer === 'admin' ? ', obrigatoriamente' : ''}.</span></label></div>` : ''}
+      <p class="sub" style="margin:8px 0 0">Na primeira entrada (ou depois de redefinir), a pessoa troca a senha. O Administrador do Pricer também administra o Serviço de campo e entra sempre com as duas etapas (senha + código do celular).</p>
       <div class="docbar" style="margin-top:12px"><button class="btn pri" id="luOk">${novo ? 'Criar' : 'Salvar'}</button><button class="btn" data-close>Cancelar</button></div>`, (o, close) => {
       const vis = () => { const sv = $('#luSvc', o).value, pr = $('#luPricer', o).value; $('[data-lutec]', o).hidden = sv !== 'tecnico' || pr === 'admin'; $('[data-lucli]', o).hidden = sv !== 'cliente'; };
       $('#luSvc', o).onchange = vis; $('#luPricer', o).onchange = vis; vis();
@@ -6183,6 +6241,7 @@
           tecnicoId: sv === 'tecnico' && $('#luTec', o).value ? (isNaN(+$('#luTec', o).value) ? $('#luTec', o).value : +$('#luTec', o).value) : null,
           clienteId: sv === 'cliente' && $('#luCli', o).value ? (isNaN(+$('#luCli', o).value) ? $('#luCli', o).value : +$('#luCli', o).value) : null };
         const sn = $('#luSenha', o).value; if (sn) b.senha = sn; if (!novo) b.ativo = $('#luAtivo', o).checked; else b.login = $('#luLogin', o).value.trim();
+        if ($('#luDesl2fa', o) && $('#luDesl2fa', o).checked) b.desligar2fa = true;
         try { if (novo) await window.LSF.api('/api/usuarios', b); else await window.LSF.api('/api/usuarios/' + encodeURIComponent(u.id), b, 'PATCH'); close(); toast(novo ? 'Usuário criado' : 'Usuário atualizado'); carregaUsuarios(); }
         catch (er) { toast(errMsg(er)); }
       };

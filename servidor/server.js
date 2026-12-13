@@ -19,6 +19,8 @@ import { criarUsuarios, erro } from "./lib/usuarios.js";
 import { criarBanco } from "./lib/banco.js";
 import { criarEmail } from "./lib/email.js";
 import { criarChamados } from "./lib/chamados.js";
+import { criarRegistro, NOME_EVENTO } from "./lib/registro.js";
+import qrcode from "qrcode-generator";
 import { NIVEL_PRICER, NOME_PRICER, PERFIS_SERVICO, CHAVES_SERVICO, nivelPricer, perfilServico, podeServico, podeLerPricer, podeGravarPricer,
   visivel, paraEnvio, juntar } from "./lib/acesso.js";
 
@@ -50,6 +52,10 @@ fs.mkdirSync(BACKUP_DIR, { recursive: true }); fs.mkdirSync(ASSET_DIR, { recursi
 const usuarios = criarUsuarios(DATA_DIR, { sessaoDias: SESSAO_DIAS, sessaoMaxDias: Number(process.env.SESSAO_MAX_DIAS || 90) });
 setInterval(() => usuarios.limparSessoes(), 6 * 3600 * 1000).unref();
 const banco = criarBanco(DATA_DIR);
+const registro = criarRegistro(DATA_DIR);
+// administrador entra sempre com as duas etapas (EXIGIR_2FA_ADMIN=0 desliga a exigência; só para teste ou emergência)
+const EXIGIR_2FA_ADMIN = process.env.EXIGIR_2FA_ADMIN !== "0";
+const precisaConfigurar2fa = (u) => !!(u && EXIGIR_2FA_ADMIN && u.pricer === "admin" && !(u.dois && u.dois.ativo));
 
 // ---- dados do módulo de serviço: uma lista por chave + carimbo de cada registro (criado/alterado no servidor) ----
 const STORE_FILE = path.join(DATA_DIR, "store.json");
@@ -89,7 +95,7 @@ function fazerBackup(motivo = "agendado") {
     usuarios.gravarJa(); banco.gravarJa(); gravaStore.agora(); gravaSeq.agora(); chamados.gravarJa();
     const carimbo = new Date().toISOString().replace(/[:.]/g, "-");
     const dest = path.join(BACKUP_DIR, "backup-" + carimbo); fs.mkdirSync(dest, { recursive: true });
-    for (const f of ["store.json", "pricer-db.json", "usuarios.json", "seq_counters.json", "auditoria-arquivo.jsonl", "chamados-links.json", "emails.jsonl"]) { const o = path.join(DATA_DIR, f); if (fs.existsSync(o)) fs.copyFileSync(o, path.join(dest, f)); }
+    for (const f of ["store.json", "pricer-db.json", "usuarios.json", "seq_counters.json", "auditoria-arquivo.jsonl", "chamados-links.json", "emails.jsonl", "acessos.jsonl"]) { const o = path.join(DATA_DIR, f); if (fs.existsSync(o)) fs.copyFileSync(o, path.join(dest, f)); }
     // anexos: só os que ainda não estão no backup anterior (são imutáveis; cada backup fica completo com links físicos quando dá)
     const destA = path.join(dest, "assets"); fs.mkdirSync(destA, { recursive: true });
     const anterior = fs.readdirSync(BACKUP_DIR).filter((f) => f.startsWith("backup-") && f !== path.basename(dest)).sort().pop();
@@ -124,10 +130,38 @@ app.disable("x-powered-by");
 // TRUST_PROXY=<ip do proxy>. TRUST_PROXY=0 desliga.
 const TP = String(process.env.TRUST_PROXY ?? "").trim();
 app.set("trust proxy", TP === "0" ? false : TP ? TP.split(",").map((x) => x.trim()) : "loopback");
+// ---- política de conteúdo (CSP): o navegador só roda o código do próprio app ----
+// Cada página diz de onde pode vir script, estilo, imagem e conexão. Os scripts que ficam dentro da página entram pela
+// impressão digital (SHA-256) de cada um, calculada aqui: um script injetado por um dado malicioso não tem a impressão
+// certa e não roda. As bibliotecas que o Pricer baixa sob demanda (PDF, Excel, leitura de imagem) vêm de dois CDNs
+// conhecidos; a consulta de CNPJ vai a dois serviços públicos. Violações são avisadas em /api/csp (data/csp.jsonl).
+const CDNS = "https://cdnjs.cloudflare.com https://cdn.jsdelivr.net";
+function hashesScripts(html) {
+  const out = new Set();
+  for (const m of html.matchAll(/<script(?![^>]*\bsrc\s*=)[^>]*>([\s\S]*?)<\/script>/gi)) out.add("'sha256-" + crypto.createHash("sha256").update(m[1], "utf8").digest("base64") + "'");
+  return [...out];
+}
+function csp(tipo, hashes = []) {
+  const base = ["default-src 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'self'", "report-uri /api/csp"];
+  if (tipo === "pricer") return base.concat([`script-src 'self' ${hashes.join(" ")} ${CDNS} 'wasm-unsafe-eval'`, "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "font-src 'self' data:",
+    `connect-src 'self' https://brasilapi.com.br https://publica.cnpj.ws ${CDNS} data: blob:`, `worker-src 'self' blob: ${CDNS}`, "frame-src 'self' blob: data:", "manifest-src 'self'"]).join("; ");
+  if (tipo === "servico") return base.concat(["script-src 'self'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "font-src 'self' data:", "connect-src 'self'", "worker-src 'self'", "manifest-src 'self'", "frame-src 'self' blob: data:"]).join("; ");
+  return base.concat([`script-src 'self' ${hashes.join(" ")}`, "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "font-src 'self' data:", "connect-src 'self'"]).join("; ");
+}
+// páginas pequenas (login, chamado): lidas uma vez e servidas com a CSP certa (relidas se o arquivo mudar)
+const cachePag = new Map();
+function paginaComCsp(arq) {
+  const st = fs.statSync(arq); let c = cachePag.get(arq);
+  if (!c || c.mtime !== st.mtimeMs) { const html = fs.readFileSync(arq, "utf-8"); c = { mtime: st.mtimeMs, html, csp: csp("pagina", hashesScripts(html)) }; cachePag.set(arq, c); }
+  return c;
+}
+function enviaPagina(res, arq) { const c = paginaComCsp(arq); res.setHeader("Content-Security-Policy", c.csp); res.type("html").send(c.html); }
 app.use((req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Referrer-Policy", "same-origin");
   res.setHeader("X-Frame-Options", "SAMEORIGIN"); // o Pricer mostra o serviço numa moldura do mesmo endereço; outros sites não
+  // respostas da API (JSON) nunca rodam nada, mesmo se abertas direto no navegador
+  if (req.path.startsWith("/api/")) res.setHeader("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
   res.setHeader("Permissions-Policy", "camera=(self), microphone=(), geolocation=(self), payment=()");
   if (req.secure) res.setHeader("Strict-Transport-Security", "max-age=15552000");
   next();
@@ -165,51 +199,140 @@ setInterval(() => { const a = Date.now(); for (const [k, l] of janelas) if (!l.l
 function lerCookie(req, nome) { const c = req.headers.cookie || ""; for (const p of c.split(";")) { const [k, ...v] = p.trim().split("="); if (k === nome) { try { return decodeURIComponent(v.join("=")); } catch { return ""; } } } return ""; }
 app.use((req, _res, next) => { req.token = lerCookie(req, COOKIE); req.user = usuarios.sessao(req.token); next(); });
 // senha provisória (primeiro acesso ou redefinida pelo administrador): só deixa trocar a senha, ver quem é e sair
-const LIVRE_TROCA = new Set(["/api/me", "/api/senha", "/api/logout", "/api/login", "/api/health", "/login", "/login.html", "/favicon.ico", "/chamado", "/chamado/acompanhar"]);
+const LIVRE_TROCA = new Set(["/api/me", "/api/senha", "/api/logout", "/api/login", "/api/login/2fa", "/api/health", "/api/csp", "/login", "/login.html", "/favicon.ico", "/chamado", "/chamado/acompanhar"]);
+// administrador ainda sem as duas etapas: só configura (depois de trocar a senha provisória), vê quem é e sai
+const LIVRE_2FA = new Set(["/api/2fa", "/api/2fa/iniciar", "/api/2fa/ativar"]);
 app.use((req, res, next) => {
   if (req.path.startsWith("/api/publico/")) return next();
-  if (!req.user || !req.user.trocarSenha || LIVRE_TROCA.has(req.path) || /\.(css|js|png|ico|webmanifest)$/.test(req.path) && !req.path.startsWith("/_blob")) return next();
-  if (req.path.startsWith("/api/") || req.path.startsWith("/_blob")) return res.status(403).json({ error: "Troque a senha provisória antes de continuar.", trocarSenha: true });
-  return res.redirect(302, "/login?troca=1");
+  const estatico = /\.(css|js|png|ico|webmanifest)$/.test(req.path) && !req.path.startsWith("/_blob");
+  if (!req.user || LIVRE_TROCA.has(req.path) || estatico) return next();
+  if (req.user.trocarSenha) {
+    if (req.path.startsWith("/api/") || req.path.startsWith("/_blob")) return res.status(403).json({ error: "Troque a senha provisória antes de continuar.", trocarSenha: true });
+    return res.redirect(302, "/login?troca=1");
+  }
+  if (precisaConfigurar2fa(req.user) && !LIVRE_2FA.has(req.path)) {
+    if (req.path.startsWith("/api/") || req.path.startsWith("/_blob")) return res.status(403).json({ error: "Ative a verificação em duas etapas antes de continuar (obrigatória para administrador).", configurar2fa: true });
+    return res.redirect(302, "/login?duasetapas=1");
+  }
+  next();
 });
 const seguro = (req) => (COOKIE_SECURE === null ? req.secure : COOKIE_SECURE);
 function poeCookie(req, res, token) { res.setHeader("Set-Cookie", `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSAO_DIAS * 86400}${seguro(req) ? "; Secure" : ""}`); }
 function tiraCookie(req, res) { res.setHeader("Set-Cookie", `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${seguro(req) ? "; Secure" : ""}`); }
 
 // proteção contra requisição forjada (CSRF): toda gravação na API precisa do cabeçalho X-LSF (outro site não consegue mandar)
+// aviso de violação da CSP: o navegador manda sozinho, sem o cabeçalho do app; só grava (com limite), não muda nada
+const ARQ_CSP = path.join(DATA_DIR, "csp.jsonl"); let cspHoje = { dia: "", n: 0 };
+app.post("/api/csp", limite(30), express.json({ limit: "16kb", type: ["application/csp-report", "application/json", "application/reports+json"] }), (req, res) => {
+  const dia = new Date().toISOString().slice(0, 10); if (cspHoje.dia !== dia) cspHoje = { dia, n: 0 };
+  if (++cspHoje.n <= 500) {
+    const r = (req.body && (req.body["csp-report"] || (Array.isArray(req.body) ? (req.body[0] || {}).body : req.body))) || {};
+    const t = (v) => String(v == null ? "" : v).slice(0, 300);
+    const lin = { em: new Date().toISOString(), pagina: t(r["document-uri"] || r.documentURL), bloqueado: t(r["blocked-uri"] || r.blockedURL), regra: t(r["violated-directive"] || r.effectiveDirective), trecho: t(r["script-sample"] || r.sample), ip: req.ip };
+    try { fs.appendFileSync(ARQ_CSP, JSON.stringify(lin) + "\n", { mode: 0o600 }); } catch { /* sem disco */ }
+    if (cspHoje.n <= 20) console.warn("  [csp] bloqueado:", lin.bloqueado, "em", lin.pagina, "(" + lin.regra + ")");
+  }
+  res.status(204).end();
+});
 app.use("/api", (req, res, next) => { if (req.method !== "GET" && req.method !== "HEAD" && req.headers["x-lsf"] !== "1") return res.status(403).json({ error: "Requisição sem o cabeçalho do app." }); next(); });
 app.use("/api", limite(RATE_LIMIT_MAX));
 
 const exige = (teste, msg) => (req, res, next) => { if (!req.user) return res.status(401).json({ error: "Entre com seu login." }); if (!teste(req.user)) return res.status(403).json({ error: msg || "Sem permissão." }); next(); };
 const exigeLogin = exige(() => true);
 const exigePricer = (n) => exige((u) => nivelPricer(u) >= n, "Seu usuário não tem acesso a esta parte do Pricer.");
-const exigeAdmin = exige((u) => u.pricer === "admin", "Só o administrador.");
+const exigeAdmin0 = exige((u) => u.pricer === "admin", "Só o administrador.");
+// quem não é administrador e tenta uma rota de administrador fica no registro de acessos
+const exigeAdmin = (req, res, next) => { if (req.user && req.user.pricer !== "admin") registro.registrar("acesso_negado", { login: req.user.login, userId: req.user.id, detalhe: req.method + " " + req.path }, req); exigeAdmin0(req, res, next); };
 const exigeServico = exige((u) => !!perfilServico(u), "Seu usuário não tem acesso ao módulo de serviço.");
 const trata = (fn) => async (req, res) => { try { await fn(req, res); } catch (e) { res.status(e.status || 500).json({ error: e.status ? e.message : "Erro no servidor." }); if (!e.status) console.error(e); } };
 const json = express.json({ limit: "40mb" });
 
 const meDe = (u) => ({ id: u.id, login: u.login, nome: u.nome, email: u.email || "", pricer: u.pricer, servico: perfilServico(u) || "nenhum", tecnicoId: u.tecnicoId ?? null, clienteId: u.clienteId ?? null,
-  trocarSenha: !!u.trocarSenha, nivelPricer: nivelPricer(u), permissoesServico: PERFIS_SERVICO[perfilServico(u)] || null });
+  trocarSenha: !!u.trocarSenha, nivelPricer: nivelPricer(u), permissoesServico: PERFIS_SERVICO[perfilServico(u)] || null,
+  doisFatores: !!(u.dois && u.dois.ativo), configurar2fa: precisaConfigurar2fa(u), doisObrigatorio: EXIGIR_2FA_ADMIN && u.pricer === "admin" });
 
 // ---------------- autenticação ----------------
 app.get("/api/health", (_req, res) => res.json({ ok: true, time: new Date().toISOString() }));
+const loginTxt = (v) => String(v || "").trim().toLowerCase().slice(0, 60);
 app.post("/api/login", limite(20), express.json({ limit: "10kb" }), trata(async (req, res) => {
-  const { login, senha } = req.body || {};
-  const r = await usuarios.entrar(login, senha, req.ip); poeCookie(req, res, r.token);
+  const { login, senha } = req.body || {}; let r;
+  try { r = await usuarios.entrar(login, senha, req.ip); }
+  catch (e) {
+    if (e.status === 429) registro.registrar("login_bloqueado", { login: loginTxt(login) }, req);
+    else if (e.status === 401) registro.registrar(e.motivo === "inativo" ? "login_inativo" : "login_falhou", { login: loginTxt(login), detalhe: e.bloqueou ? "atingiu o limite: login travado por 15 minutos" : undefined }, req);
+    throw e;
+  }
+  if (r.precisa2fa) { registro.registrar("2fa_pedido", { login: r.usuario.login, userId: r.usuario.id }, req); return res.json({ ok: true, precisa2fa: true, desafio: r.desafio }); }
+  poeCookie(req, res, r.token); registro.registrar("login_ok", { login: r.usuario.login, userId: r.usuario.id }, req);
   res.json({ ok: true, me: meDe(usuarios.porId(r.usuario.id)) });
 }));
-app.post("/api/logout", (req, res) => { usuarios.sair(req.token); tiraCookie(req, res); res.json({ ok: true }); });
+app.post("/api/login/2fa", limite(20), express.json({ limit: "10kb" }), trata(async (req, res) => {
+  const { desafio, codigo } = req.body || {}; let r;
+  try { r = await usuarios.confirmarCodigo(desafio, codigo, req.ip); }
+  catch (e) { if (e.usuario || e.bloqueou) registro.registrar(e.status === 429 ? "login_bloqueado" : "2fa_falhou", { login: e.usuario && e.usuario.login, userId: e.usuario && e.usuario.id, detalhe: e.bloqueou ? "atingiu o limite: login travado por 15 minutos" : undefined }, req); throw e; }
+  poeCookie(req, res, r.token);
+  registro.registrar(r.recuperacao ? "2fa_recuperacao" : "2fa_ok", { login: r.usuario.login, userId: r.usuario.id, detalhe: r.recuperacao ? "restam " + r.restantes + " código(s) de recuperação" : undefined }, req);
+  res.json({ ok: true, me: meDe(usuarios.porId(r.usuario.id)), recuperacao: r.recuperacao, restantes: r.restantes });
+}));
+app.post("/api/logout", (req, res) => { if (req.user) registro.registrar("logout", { login: req.user.login, userId: req.user.id }, req); usuarios.sair(req.token); tiraCookie(req, res); res.json({ ok: true }); });
 app.get("/api/me", exigeLogin, (req, res) => res.json(meDe(req.user)));
-app.post("/api/senha", exigeLogin, express.json({ limit: "10kb" }), trata(async (req, res) => { await usuarios.trocarSenha(req.user.id, (req.body || {}).atual, (req.body || {}).nova, req.token); res.json({ ok: true }); }));
+app.post("/api/senha", exigeLogin, express.json({ limit: "10kb" }), trata(async (req, res) => {
+  try { await usuarios.trocarSenha(req.user.id, (req.body || {}).atual, (req.body || {}).nova, req.token); }
+  catch (e) { if (e.status === 400 && /atual incorreta/.test(e.message) || e.status === 429) registro.registrar("senha_troca_falhou", { login: req.user.login, userId: req.user.id }, req); throw e; }
+  registro.registrar("senha_trocada", { login: req.user.login, userId: req.user.id }, req); res.json({ ok: true });
+}));
+// ---------------- verificação em duas etapas (código do aplicativo autenticador) ----------------
+app.get("/api/2fa", exigeLogin, (req, res) => res.json(Object.assign(usuarios.estadoDois(req.user.id), { obrigatorio: EXIGIR_2FA_ADMIN && req.user.pricer === "admin" })));
+app.post("/api/2fa/iniciar", exigeLogin, (req, res) => {
+  try {
+    const r = usuarios.iniciarDois(req.user.id);
+    const q = qrcode(0, "M"); q.addData(r.uri); q.make();
+    res.setHeader("Cache-Control", "no-store");
+    res.json({ segredo: r.segredo.replace(/(.{4})/g, "$1 ").trim(), uri: r.uri, qr: q.createSvgTag({ cellSize: 4, margin: 3, scalable: true }) });
+  } catch (e) { res.status(e.status || 500).json({ error: e.status ? e.message : "Erro no servidor." }); }
+});
+app.post("/api/2fa/ativar", exigeLogin, limite(20), express.json({ limit: "2kb" }), trata(async (req, res) => {
+  const r = usuarios.ativarDois(req.user.id, (req.body || {}).codigo); registro.registrar("2fa_ativado", { login: req.user.login, userId: req.user.id }, req);
+  res.setHeader("Cache-Control", "no-store"); res.json({ ok: true, codigos: r.codigos });
+}));
+app.post("/api/2fa/desligar", exigeLogin, limite(20), express.json({ limit: "2kb" }), trata(async (req, res) => {
+  if (EXIGIR_2FA_ADMIN && req.user.pricer === "admin") throw erro(400, "Para administrador as duas etapas são obrigatórias. Para trocar de celular, peça a outro administrador para desligar e configure de novo.");
+  await usuarios.desligarDois(req.user.id, (req.body || {}).senha, (req.body || {}).codigo); registro.registrar("2fa_desativado", { login: req.user.login, userId: req.user.id }, req); res.json({ ok: true });
+}));
+app.post("/api/2fa/codigos", exigeLogin, limite(20), express.json({ limit: "2kb" }), trata(async (req, res) => {
+  const r = usuarios.novosCodigos(req.user.id, (req.body || {}).codigo); registro.registrar("2fa_codigos", { login: req.user.login, userId: req.user.id }, req);
+  res.setHeader("Cache-Control", "no-store"); res.json({ ok: true, codigos: r.codigos });
+}));
 app.get("/api/perfis", exigeLogin, (_req, res) => res.json({ pricer: NOME_PRICER, servico: Object.fromEntries(Object.entries(PERFIS_SERVICO).filter(([k]) => k !== "admin").map(([k, v]) => [k, v])) }));
 
 // ---------------- usuários (administrador) ----------------
 app.get("/api/usuarios", exigeAdmin, (_req, res) => res.json({ usuarios: usuarios.lista() }));
-app.post("/api/usuarios", exigeAdmin, json, trata(async (req, res) => res.json({ usuario: usuarios.criar(req.body || {}, req.user.id) })));
+// o que mudou em um usuário, para o registro (nunca o valor da senha)
+function mudancasUsuario(antes, d) {
+  const m = [];
+  for (const k of ["nome", "email", "pricer", "servico", "tecnicoId", "clienteId", "ativo"]) if (d[k] !== undefined && String(d[k]) !== String(antes[k] ?? "")) m.push(k + ": " + (antes[k] ?? "—") + " → " + d[k]);
+  if (d.senha) m.push("senha redefinida (provisória)"); if (d.desligar2fa === true) m.push("duas etapas desligadas");
+  return m.join("; ");
+}
+app.post("/api/usuarios", exigeAdmin, json, trata(async (req, res) => {
+  const u = usuarios.criar(req.body || {}, req.user.id);
+  registro.registrar("usuario_criado", { login: u.login, userId: u.id, por: req.user.login, detalhe: "Pricer: " + u.pricer + "; serviço: " + u.servico }, req);
+  res.json({ usuario: u });
+}));
 app.patch("/api/usuarios/:id", exigeAdmin, json, trata(async (req, res) => {
   const d = Object.assign({}, req.body || {}); if (req.params.id === req.user.id && d.ativo === false) throw erro(400, "Você não pode desativar o próprio usuário.");
-  res.json({ usuario: usuarios.alterar(req.params.id, d, req.user.id) });
+  if (req.params.id === req.user.id && d.desligar2fa === true && EXIGIR_2FA_ADMIN) throw erro(400, "Você não pode desligar as suas próprias duas etapas: peça a outro administrador.");
+  const antes = Object.assign({}, usuarios.porId(req.params.id) || {});
+  const u = usuarios.alterar(req.params.id, d, req.user.id);
+  registro.registrar(d.desligar2fa === true ? "2fa_desligado_admin" : "usuario_alterado", { login: u.login, userId: u.id, por: req.user.login, detalhe: mudancasUsuario(antes, d) || "sem mudança" }, req);
+  res.json({ usuario: u });
 }));
+// registro de acessos (administrador): os mais recentes primeiro, com filtro por tipo, login, endereço e período
+app.get("/api/admin/acessos", exigeAdmin, (req, res) => {
+  const q = req.query || {};
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ eventos: registro.ler({ limite: q.limite, tipo: q.tipo, login: q.login, ip: q.ip, desde: q.desde, ate: q.ate }), nomes: NOME_EVENTO });
+});
 
 // ---------------- banco do Pricer ----------------
 // nomes da equipe (para "quem fez"): só para quem usa o Pricer
@@ -455,7 +578,9 @@ app.post("/api/publico/chamados/:numero/mensagem", limiteJanela("chamado-msg", 2
 app.get("/api/svc/chamados/config", exigeServico, (req, res) => res.json({ email: email.ligado, linkGeral: chamados.base(req) + "/chamado", prazoHoras: 24, avisosPara: podeServico(req.user, "gerenciarContratos") ? chamados.emailsEquipe() : undefined }));
 app.post("/api/svc/chamados/link", exige((u) => podeServico(u, "gerenciarContratos"), "Só quem gerencia contratos cria o link do contrato."), express.json({ limit: "10kb" }), trata(async (req, res) => {
   const id = (req.body || {}).contratoId; const ct = lista("contratos").find((c) => String(c.id) === String(id)); if (!ct) throw erro(404, "Contrato não encontrado (sincronize antes).");
-  res.json({ link: chamados.base(req) + "/chamado?c=" + encodeURIComponent(chamados.linkDoContrato(ct.id, { novo: !!(req.body || {}).novo })) });
+  const link = chamados.base(req) + "/chamado?c=" + encodeURIComponent(chamados.linkDoContrato(ct.id, { novo: !!(req.body || {}).novo }));
+  if ((req.body || {}).novo) registro.registrar("link_chamado", { login: req.user.login, userId: req.user.id, detalhe: "contrato " + (ct.codigo || ct.id) + " (link novo; o anterior parou de valer)" }, req);
+  res.json({ link });
 }));
 app.get("/api/svc/chamados/foto/:id", exigeServico, (req, res) => {
   const f = chamados.foto(req.params.id); if (!f) return res.status(404).end();
@@ -477,6 +602,7 @@ setInterval(() => chamados.verificarPrazos(), VERIFICAR_MS).unref();
 const famCode = (fam) => { const m = /^(\d+)\./.exec(fam || ""); return m ? +m[1] : 99; };
 const slugTab = (t) => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-").toLowerCase();
 app.post("/api/admin/importar-pricer", exigeAdmin, express.json({ limit: "120mb" }), trata(async (req, res) => {
+  registro.registrar("importacao", { login: req.user.login, userId: req.user.id, detalhe: "backup de " + String((req.body || {}).criadoEm || "?").slice(0, 30) }, req);
   const b = req.body || {}; if (b.app !== "ls-pricer" || !b.colecoes) throw erro(400, "Este arquivo não é um backup completo do LS Pricer.");
   const quem = req.user.id; const cont = { colecoes: 0, insumos: 0, kits: 0, tabelas: 0, historico: 0 };
   fazerBackup("antes da importação");
@@ -508,7 +634,8 @@ const tokenAdminOk = (req) => {
   return crypto.timingSafeEqual(a, b);
 };
 const adminOuToken = (req, res, next) => (tokenAdminOk(req) || (req.user && req.user.pricer === "admin") ? next() : res.status(req.user ? 403 : 401).json({ error: "Só o administrador." }));
-app.get("/api/export", adminOuToken, (_req, res) => {
+app.get("/api/export", adminOuToken, (req, res) => {
+  registro.registrar("exportacao", { login: req.user ? req.user.login : "(token de script)" }, req);
   const servico = {}; for (const k of CHAVES_SERVICO) servico[k] = lista(k);
   res.setHeader("Content-Disposition", `attachment; filename="lsfire-backup-${new Date().toISOString().slice(0, 10)}.json"`);
   res.json({ exportadoEm: new Date().toISOString(), servico, pricer: banco.exportar(), usuarios: usuarios.lista() });
@@ -517,7 +644,7 @@ app.get("/api/backups", adminOuToken, (_req, res) => {
   const b = fs.readdirSync(BACKUP_DIR).filter((f) => f.startsWith("backup-")).sort().reverse();
   res.json({ intervaloHoras: BACKUP_INTERVAL_HORAS, manter: BACKUP_MANTER, total: b.length, backups: b });
 });
-app.post("/api/backup", adminOuToken, (_req, res) => { const d = fazerBackup("manual"); d ? res.json({ ok: true, pasta: path.basename(d) }) : res.status(500).json({ ok: false }); });
+app.post("/api/backup", adminOuToken, (req, res) => { registro.registrar("backup_manual", { login: req.user ? req.user.login : "(token de script)" }, req); const d = fazerBackup("manual"); d ? res.json({ ok: true, pasta: path.basename(d) }) : res.status(500).json({ ok: false }); });
 
 // ---------------- páginas ----------------
 const SHIM = '<script src="/lsf-shim.js"></script>';
@@ -528,7 +655,7 @@ function htmlPricer() {
   const st = fs.statSync(PRICER_HTML);
   if (st.mtimeMs !== cachePricer.mtime) { const h = fs.readFileSync(PRICER_HTML, "utf-8"); const i = h.search(/<head[^>]*>/i);
     const html = i >= 0 ? h.replace(/<head[^>]*>/i, (m) => m + SHIM) : SHIM + h;
-    cachePricer = { mtime: st.mtimeMs, html, gz: zlib.gzipSync(Buffer.from(html, "utf-8"), { level: 6 }), etag: '"' + crypto.createHash("sha1").update(html).digest("hex").slice(0, 20) + '"' }; }
+    cachePricer = { mtime: st.mtimeMs, html, gz: zlib.gzipSync(Buffer.from(html, "utf-8"), { level: 6 }), etag: '"' + crypto.createHash("sha1").update(html).digest("hex").slice(0, 20) + '"', csp: csp("pricer", hashesScripts(html)) }; }
   return cachePricer;
 }
 app.get(["/", "/index.html"], (req, res) => {
@@ -536,17 +663,19 @@ app.get(["/", "/index.html"], (req, res) => {
   if (nivelPricer(req.user) < 1) return res.redirect(302, perfilServico(req.user) ? "/servico/" : "/login?semacesso=1");
   if (!fs.existsSync(PRICER_HTML)) return res.status(503).send("O arquivo do Pricer ainda não foi copiado para servidor/app/pricer.html (veja INSTALACAO-TI.md).");
   const pc = htmlPricer();
-  res.setHeader("Cache-Control", "private, no-cache"); res.setHeader("ETag", pc.etag); res.setHeader("Vary", "Accept-Encoding, Cookie");
+  res.setHeader("Cache-Control", "private, no-cache"); res.setHeader("ETag", pc.etag); res.setHeader("Vary", "Accept-Encoding, Cookie"); res.setHeader("Content-Security-Policy", pc.csp);
   if (String(req.headers["if-none-match"] || "").split(/\s*,\s*/).includes(pc.etag)) return res.status(304).end();
   res.type("html");
   if (/\bgzip\b/.test(String(req.headers["accept-encoding"] || ""))) { res.setHeader("Content-Encoding", "gzip"); return res.send(pc.gz); }
   res.send(pc.html);
 });
-app.get(["/chamado", "/chamado/acompanhar"], (_req, res) => { res.setHeader("Cache-Control", "no-cache"); res.setHeader("Referrer-Policy", "no-referrer"); res.sendFile(path.join(PUBLIC_DIR, "chamado.html")); });
-app.get("/login", (_req, res) => { res.setHeader("Cache-Control", "no-store"); res.sendFile(path.join(PUBLIC_DIR, "login.html")); });
-app.use("/servico", express.static(path.join(PUBLIC_DIR, "servico"), { index: "index.html", maxAge: 0, setHeaders: (res, p) => { if (/sw\.js$|index\.html$|manifest/.test(p)) res.setHeader("Cache-Control", "no-cache"); } }));
-app.get("/servico/*", (req, res, next) => { const f = path.join(PUBLIC_DIR, "servico", "index.html"); fs.existsSync(f) ? res.sendFile(f) : next(); });
-app.use(express.static(PUBLIC_DIR, { index: false, maxAge: "1h" }));
+app.get(["/chamado", "/chamado/acompanhar"], (_req, res) => { res.setHeader("Cache-Control", "no-cache"); res.setHeader("Referrer-Policy", "no-referrer"); enviaPagina(res, path.join(PUBLIC_DIR, "chamado.html")); });
+app.get("/login", (_req, res) => { res.setHeader("Cache-Control", "no-store"); enviaPagina(res, path.join(PUBLIC_DIR, "login.html")); });
+const CSP_SERVICO = csp("servico");
+app.use("/servico", express.static(path.join(PUBLIC_DIR, "servico"), { index: "index.html", maxAge: 0, setHeaders: (res, p) => { if (/sw\.js$|index\.html$|manifest/.test(p)) res.setHeader("Cache-Control", "no-cache"); if (/\.html$/.test(p)) res.setHeader("Content-Security-Policy", CSP_SERVICO); } }));
+app.get("/servico/*", (req, res, next) => { const f = path.join(PUBLIC_DIR, "servico", "index.html"); if (!fs.existsSync(f)) return next(); res.setHeader("Content-Security-Policy", CSP_SERVICO); res.sendFile(f); });
+// qualquer outra página HTML da pasta pública (ex.: /login.html direto) também sai com a CSP dela
+app.use(express.static(PUBLIC_DIR, { index: false, maxAge: "1h", setHeaders: (res, p) => { if (/\.html$/.test(p)) res.setHeader("Content-Security-Policy", paginaComCsp(p).csp); } }));
 app.use("/api", (_req, res) => res.status(404).json({ error: "Endereço não encontrado." }));
 // erro não tratado (JSON malformado, corpo grande demais…): resposta curta, sem caminhos nem pilha de chamadas
 // eslint-disable-next-line no-unused-vars

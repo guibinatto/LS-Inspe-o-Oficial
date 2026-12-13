@@ -30,6 +30,57 @@ Esconder botão na tela não é segurança. **Toda regra de acesso abaixo é con
 - **Rede:** por padrão o servidor só atende `127.0.0.1` (o Caddy repassa). Para aceitar conexões de outras máquinas (proxy em outro servidor) é preciso `HOST=0.0.0.0` explícito.
 - **Token de exportação:** só no cabeçalho `X-Admin-Token` (não na URL, que fica em logs), comparado em tempo constante. O valor de exemplo e tokens com menos de 32 caracteres ficam desligados.
 
+## Verificação em duas etapas
+
+Depois da senha certa, o login pede um código de 6 dígitos de um aplicativo autenticador no celular (Microsoft Authenticator, Google Authenticator ou outro). O código muda a cada 30 segundos (padrão TOTP, RFC 6238).
+
+- **Quem usa:**
+  - **administrador: obrigatória.** Na primeira entrada (ou se ainda não tiver), o sistema só deixa ativar antes de usar qualquer outra coisa;
+  - demais usuários: opcional, em **Sua conta → Verificação em duas etapas** no Pricer.
+- **Ativação:** QR code ou chave para o aplicativo, confirmada com um código. São entregues 10 **códigos de recuperação** de uso único. No disco fica só o SHA-256 deles.
+- **Proteções:**
+  - senha certa não abre sessão: o servidor entrega um desafio que vale 5 minutos, só no mesmo endereço, e aceita 5 tentativas de código;
+  - código errado conta no mesmo bloqueio da senha errada (5 por endereço, 25 no total, 15 minutos);
+  - um código já usado não vale de novo;
+  - o segredo do aplicativo nunca sai do servidor: não vai na lista de usuários, na exportação nem no registro.
+- **Perdeu o celular:**
+  - entre com um código de recuperação;
+  - ou peça a outro administrador (Usuários → Editar → "Desligar a verificação em duas etapas"); as sessões da pessoa caem e ela configura de novo;
+  - se o único administrador perdeu o celular e os códigos, o TI roda `node tools/redefinir-2fa.mjs <login>` na máquina do servidor, com o serviço parado.
+- O administrador não desliga as próprias duas etapas. `EXIGIR_2FA_ADMIN=0` tira a obrigação, mas só serve para teste ou emergência.
+- **Onde ainda não vale:** quem usa só o Serviço de campo (técnico, cliente) ativa pela mesma tela de entrada (`/login?ativar2fa=1`), mas o app de campo ainda não tem a tela "Sua conta" para gerar novos códigos ou desativar.
+
+## Registro de acessos
+
+Cada evento vira uma linha em `data/acessos.jsonl` (permissão 600). Passando de 5 MB, o arquivo é guardado com a data e um novo começa; ficam os 24 mais recentes. O registro entra no backup.
+
+- **O que entra:**
+  - entradas, senhas erradas (com o login digitado), usuário desativado tentando entrar, bloqueios e saídas;
+  - troca de senha (e senha atual errada na troca);
+  - duas etapas: código pedido, certo ou errado, código de recuperação usado, ativar, desativar, novos códigos, desligada pelo administrador, redefinida pelo TI;
+  - ações de administrador: usuário criado ou alterado (o que mudou, nunca a senha), backup manual, exportação, importação, link de chamado trocado;
+  - quem não é administrador tentando uma rota de administrador.
+- **O que cada linha tem:** data e hora, endereço IP, navegador e, nas ações de administrador, quem fez.
+- **O que nunca entra:** senha, código, segredo ou token.
+- **Onde ver:** Pricer → Configurações → Usuários e permissões → **Registro de acessos**, só para administrador. Tem filtros (tipo, login, data) e botão **Baixar CSV**. Pela API: `GET /api/admin/acessos`.
+
+## Política de conteúdo (CSP)
+
+Todas as páginas saem com o cabeçalho `Content-Security-Policy`. É a segunda trava contra script malicioso (XSS): mesmo que algum dado com `<script>` passasse pelo tratamento da tela, o navegador não o rodaria.
+
+- **Scripts:**
+  - só os do próprio endereço e os que ficam dentro da página, identificados pela impressão digital (SHA-256) que o servidor calcula de cada um;
+  - nada de `unsafe-inline` ou `unsafe-eval` para script, nem de `onclick` escrito no HTML;
+  - no Pricer, também os dois CDNs das bibliotecas carregadas sob demanda: `cdnjs.cloudflare.com` (PDF, Excel, leitura de PDF) e `cdn.jsdelivr.net` (leitura de imagem);
+  - WebAssembly do leitor de imagem (`wasm-unsafe-eval`).
+- **Conexões:** só o próprio servidor e, no Pricer, a consulta de CNPJ (`brasilapi.com.br`, `publica.cnpj.ws`) e os dois CDNs.
+- **Outras regras:**
+  - estilos podem ficar na página (`style-src 'unsafe-inline'`): é o que o app usa, e estilo não roda código;
+  - `object-src 'none'`, `base-uri 'self'`, `form-action 'self'` e `frame-ancestors 'self'` (nenhum outro site põe o sistema numa moldura);
+  - as respostas da API saem com `default-src 'none'`.
+- **Avisos:** o navegador avisa cada bloqueio em `/api/csp` e o servidor grava em `data/csp.jsonl` (até 500 por dia). Arquivo vazio = nada bloqueado. Se aparecer algo depois de uma atualização, é sinal de que uma função nova precisa entrar na política.
+- **Proxy:** não acrescente outra CSP no Caddy ou no nginx; o navegador aplicaria as duas e bloquearia o que só uma delas permite.
+
 ## Quem pode o quê
 
 ### LS Pricer
@@ -92,6 +143,7 @@ As áreas responsáveis (Custos, Engenharia, Fiscal…) e os aprovadores de desc
 - **Conflito entre aparelhos:** se dois aparelhos alteram o **mesmo** registro offline, vale o que sincronizar por último. Registros diferentes não se atrapalham.
 - **Banco em arquivo:** é adequado para a equipe atual (dezenas de usuários). Para centenas de usuários simultâneos, vale migrar para um banco de dados.
 - **Backup:** fica na mesma máquina até o TI copiar para fora (ver `INSTALACAO-TI.md`).
+- **Sem criptografia no disco:** `usuarios.json` guarda o segredo das duas etapas (precisa dele para conferir o código) e os dados ficam em JSON. A proteção é a permissão 600, o usuário próprio do serviço e, recomendado, o disco criptografado do servidor.
 - **Revisão de segurança:** em novembro de 2026 foram feitas duas revisões do código do servidor com testes de ataque. A primeira (valores com outros nomes, aprovação forjada, burla do limite por IP, avisos e auditoria, poluição de protótipo) virou testes em `npm test`. A segunda corrigiu, entre outros: anexo XML que rodava script e permitia criar administrador, token de exemplo aceito, arquivo corrompido substituído por um vazio, gravação perdida ao reiniciar, decisões de aprovação em nome de outra pessoa ou com data antiga, histórico apagável, relatório aprovado alterável pela cópia da visita, auditoria empurrada para fora, numeração envenenada e dependências vulneráveis (Express 4.22.3, 0 alertas no `npm audit`). Cada ataque virou um teste em `test/seguranca_test.mjs` (50 verificações, com as regras por área). Isso não substitui uma auditoria externa. Antes de abrir o acesso a clientes externos (perfil Cliente), vale uma revisão de segurança feita por especialista.
 
 ## Regras do banco do Pricer conferidas no servidor
@@ -125,6 +177,26 @@ Esta é a única parte do sistema que aceita gravação sem login. O que está p
 - **E-mail:** a senha do SMTP fica só no `.env`. O envio não lê arquivos nem endereços da internet (`disableFileAccess`, `disableUrlAccess`). Cada tentativa fica em `data/emails.jsonl`. O `nodemailer` está na versão 10.2.1 (0 alertas no `npm audit` em 28/11/2026).
 
 Os chamados são conferidos em `test/chamados_test.mjs` (67 verificações) e no navegador em `test/chamados_e2e_test.mjs`. Isso não substitui uma revisão externa de segurança, recomendada antes de divulgar o link amplamente.
+
+## Testes de duas etapas, registro e CSP
+
+- **`test/acesso_test.mjs` (73 verificações):**
+  - administrador obrigado a ativar;
+  - QR code e chave;
+  - código reaproveitado, de outro endereço ou errado;
+  - recuperação de uso único;
+  - força bruta (desafio invalidado e login travado);
+  - opcional para os demais;
+  - administrador desligando para outra pessoa;
+  - segredo fora das respostas e da exportação;
+  - todos os tipos de evento no registro, com filtros, sem senha e com permissão 600;
+  - CSP em todas as páginas, com a impressão digital de cada script do Pricer;
+  - comando de emergência do TI.
+- **`test/csp_e2e_test.mjs` (navegador):**
+  - ativação das duas etapas pela tela e entrada com o código;
+  - no Pricer: PDF da proposta, memorial em PDF e em Excel, leitura de PDF e de imagem (OCR com WebAssembly);
+  - Serviço de campo e chamado público;
+  - nenhum bloqueio de CSP, contado de três jeitos.
 
 ## Testes de segurança incluídos
 
